@@ -20,3 +20,14 @@ def test_build_features_test(data_root):
     keys_tr = set(tr[0].keys()) - {"PROGRESS", "PROGRESSDAY"}
     keys_te = set(rows[0].keys())
     assert keys_tr == keys_te
+
+
+def test_prior_med_boundary():
+    from novartis_bc.features.engineering import prior_med_features
+    rows = [
+        {"USUBJID": "p1", "PTMEDNAM": "A", "PTMEDSTARTDAY": "99", "PTMEDENDDAY": "100", "PTMEDSET": "", "PTMEDBRESP": "", "PTMEDREAS": ""},
+        {"USUBJID": "p1", "PTMEDNAM": "B", "PTMEDSTARTDAY": "100", "PTMEDENDDAY": "", "PTMEDSET": "", "PTMEDBRESP": "", "PTMEDREAS": ""},
+    ]
+    agg = prior_med_features(rows, cutoff_day=99.0)
+    assert agg["p1"]["prior_med_count"] == 1
+    assert agg["p1"]["prior_med_ongoing_count"] == 1

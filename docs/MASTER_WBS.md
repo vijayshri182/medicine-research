@@ -14,8 +14,16 @@ NOT STARTED | READY | IN PROGRESS | REVIEW | REWORK | CLOSED | BLOCKED
 | WBS-4 | Feature engineering & longitudinal analysis (Phase 4) | WBS-3 | CLOSED | Developer |
 | WBS-5 | Advanced models & domain-shift experiments (Phase 5) | WBS-4 | CLOSED | Developer |
 | WBS-6 | Validation, comparison, ensemble (Phase 6) | WBS-5 | CLOSED | Developer |
-| WBS-7 | Kaggle notebook & submission pipeline (Phase 7) | WBS-6 | CLOSED | Developer |
-| WBS-8 | Final audit, docs, tests, commit & push (Phase 8) | WBS-7 | CLOSED | EM |
+| WBS-7 | Kaggle notebook & submission pipeline (Phase 7) | WBS-6 | READY (execution pending) | Developer |
+| WBS-8 | Final audit, docs, tests, commit & push (Phase 8) | WBS-7 | IN PROGRESS | EM |
+| WBS-9 | Kaggle execution & metric verification (external) | WBS-7 | BLOCKED — USER AUTHORIZATION | EM |
 
 ## Acceptance criteria (current)
 WBS-3: Kaggle notebook runs end-to-end, produces submission.csv, CV C-index reported.
+
+## Remediation (architecture review)
+- Metric corrected to equal domain weighting (0.5*C1 + 0.5*C2).
+- Notebooks fail clearly if no valid survival model; regression surrogates labeled experimental.
+- Imputation/encoding moved inside CV folds; consistent category mapping.
+- Day-99 edge-case tests added.
+- Kaggle execution remains pending (WBS-9).

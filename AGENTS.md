@@ -3,7 +3,9 @@
 ## Scope and Purpose
 This repository uses AI-assisted scientific research to help people affected by diseases. Our mission is to identify credible evidence, evaluate potential treatments and disease-modifying interventions, and translate validated findings into safe, accessible, and understandable information.
 
-This repository is **documentation only**. Do not implement a diagnostic or treatment-prescribing system, automated medical decision system, clinical tool, or unapproved external integrations. All findings must be presented as research/educational information, not medical advice.
+This repository is **documentation only** for medical research. Do not implement a diagnostic or treatment-prescribing system, automated medical decision system, clinical tool, or unapproved external integrations. All findings must be presented as research/educational information, not medical advice.
+
+The Novartis breast cancer progression module is a **competition research pipeline** (ranking model for a Kaggle challenge). It is not a clinical decision system and must not be used for patient care, diagnosis, or treatment decisions. Leaderboard performance is not clinical validation.
 
 ## Medical Research Safeguards (Mandatory)
 - **No clinical advice.** Do not recommend starting, stopping, changing, or adjusting prescribed medications/treatments. Any mention of treatment changes must be explicitly flagged as research context only.
