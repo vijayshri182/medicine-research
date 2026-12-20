@@ -39,6 +39,12 @@ def test_package_notebook_creates_metadata():
         nb_dir = root / "notebooks"
         nb_dir.mkdir()
         (nb_dir / "kaggle_baseline.ipynb").write_text('{"cells":[],"metadata":{},"nbformat":4,"nbformat_minor":5}')
+        src_pkg = root / "src" / "novartis_bc"
+        src_pkg.mkdir(parents=True)
+        (src_pkg / "__init__.py").write_text("")
+        frozen = root / "docs/research/diseases/breast-cancer/novartis-progression/PHASE18_FROZEN_CANDIDATE_FEATURES.json"
+        frozen.parent.mkdir(parents=True)
+        frozen.write_text(json.dumps({"n_features": 140, "feature_names": [f"F{i:03d}" for i in range(140)]}))
         cfg = NotebookConfig(name="baseline", notebook_path="notebooks/kaggle_baseline.ipynb", kernel_slug="novartis-bc-baseline", title="T")
         r = package_notebook(cfg, "user1", project_root=root, output_dir=root / "artifacts" / "kaggle" / "baseline")
         assert r["success"] is True

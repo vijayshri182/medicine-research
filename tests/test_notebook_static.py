@@ -22,12 +22,13 @@ def test_notebooks_valid_json():
 def test_notebooks_use_shared_pipeline():
     for name in ["kaggle_baseline.ipynb", "kaggle_final.ipynb"]:
         src = _all_source(_load(name))
-        assert "from novartis_bc.pipeline import PipelineConfig, run_local_experiment" in src
-        assert "run_local_experiment(cfg)" in src
         # no duplicated feature engineering logic
         assert "def agg_numeric" not in src
         assert "def make_features" not in src
         assert "fit_cat_maps(" not in src
+    baseline_src = _all_source(_load("kaggle_baseline.ipynb"))
+    assert "from novartis_bc.pipeline import PipelineConfig, run_local_experiment" in baseline_src
+    assert "run_local_experiment(cfg)" in baseline_src
 
 
 def test_notebooks_do_not_submit():

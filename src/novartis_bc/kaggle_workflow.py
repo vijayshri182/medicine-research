@@ -149,6 +149,28 @@ def package_notebook(
     if not template.exists():
         return {"success": False, "error": f"Notebook not found: {template}"}
 
+    src_pkg = root / "src" / "novartis_bc"
+    if not src_pkg.exists():
+        return {"success": False, "error": f"Bundled source package missing: {src_pkg}"}
+
+    # Phase 19: bundle frozen feature metadata (config only, no patient data).
+    frozen_src = root / "docs/research/diseases/breast-cancer/novartis-progression/PHASE18_FROZEN_CANDIDATE_FEATURES.json"
+    if not frozen_src.exists():
+        return {"success": False, "error": f"Frozen feature JSON missing: {frozen_src}"}
+    try:
+        frozen_data = json.loads(frozen_src.read_text(encoding="utf-8"))
+    except Exception as e:
+        return {"success": False, "error": f"Frozen feature JSON is invalid: {e}"}
+    feature_names = frozen_data.get("feature_names") if isinstance(frozen_data, dict) else None
+    if (
+        not isinstance(frozen_data, dict)
+        or frozen_data.get("n_features") != 140
+        or not isinstance(feature_names, list)
+        or len(feature_names) != 140
+        or not all(isinstance(name, str) for name in feature_names)
+    ):
+        return {"success": False, "error": "Frozen feature JSON must have n_features==140 and a feature_names list of 140 strings"}
+
     if output_dir is None:
         output_dir = root / "artifacts" / "kaggle" / config.name
     output_dir.mkdir(parents=True, exist_ok=True)
@@ -157,12 +179,41 @@ def package_notebook(
     prepare_notebook(template, notebook_out)
 
     # Bundle shared source package so notebook can import it (no duplicated research logic).
-    src_pkg = root / "src" / "novartis_bc"
     dst_pkg = output_dir / "novartis_bc"
-    if src_pkg.exists():
-        if dst_pkg.exists():
-            shutil.rmtree(dst_pkg)
-        shutil.copytree(src_pkg, dst_pkg, ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
+    if dst_pkg.exists():
+        shutil.rmtree(dst_pkg)
+    shutil.copytree(src_pkg, dst_pkg, ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
+    if not dst_pkg.exists():
+        return {"success": False, "error": f"Bundled source package missing after copy: {dst_pkg}"}
+
+    frozen_out = output_dir / "phase18_frozen_features.json"
+    shutil.copyfile(frozen_src, frozen_out)
+    # Also copy into bundled package for runtime robustness on Kaggle.
+    pkg_frozen_out = dst_pkg / "phase18_frozen_features.json"
+    shutil.copyfile(frozen_src, pkg_frozen_out)
+    try:
+        copied_frozen = json.loads(frozen_out.read_text(encoding="utf-8"))
+        copied_pkg_frozen = json.loads(pkg_frozen_out.read_text(encoding="utf-8"))
+    except Exception as e:
+        return {"success": False, "error": f"Copied frozen feature JSON is invalid: {e}"}
+    copied_names = copied_frozen.get("feature_names") if isinstance(copied_frozen, dict) else None
+    copied_pkg_names = copied_pkg_frozen.get("feature_names") if isinstance(copied_pkg_frozen, dict) else None
+    valid = (
+        isinstance(copied_frozen, dict)
+        and copied_frozen.get("n_features") == 140
+        and isinstance(copied_names, list)
+        and len(copied_names) == 140
+        and all(isinstance(name, str) for name in copied_names)
+    )
+    valid_pkg = (
+        isinstance(copied_pkg_frozen, dict)
+        and copied_pkg_frozen.get("n_features") == 140
+        and isinstance(copied_pkg_names, list)
+        and len(copied_pkg_names) == 140
+        and all(isinstance(name, str) for name in copied_pkg_names)
+    )
+    if not valid or not valid_pkg:
+        return {"success": False, "error": "Copied frozen feature JSON must have n_features==140 and a feature_names list of 140 strings"}
 
     meta_path = create_kernel_metadata(
         output_dir=output_dir,
@@ -185,7 +236,8 @@ def package_notebook(
         "kernel_ref": meta["id"],
         "competition_sources": meta["competition_sources"],
         "internet_enabled": meta["enable_internet"],
-        "bundled_source": str(dst_pkg) if dst_pkg.exists() else None,
+        "bundled_source": str(dst_pkg),
+        "frozen_features_path": str(frozen_out),
     }
 
 

@@ -272,6 +272,81 @@ def run_cox_cv(bundle: Dict[str, Any], config: PipelineConfig) -> Dict[str, Any]
     }
 
 
+def run_frozen_candidate(data_root, out_dir, frozen_feature_names) -> Dict[str, Any]:
+    """Run the frozen Cox-only Phase 19 candidate and validate a local submission.
+
+    No model selection and no HGB challenger. The frozen feature list is required and
+    must match the built feature columns exactly, in order.
+    """
+    from lifelines import CoxPHFitter
+
+    output_dir = _ensure_dir(Path(out_dir))
+    cfg = PipelineConfig(
+        data_root=str(data_root), out_dir=str(out_dir), n_splits=5, seed=42,
+        mode="final", prune_uncertain_categories=True,
+    )
+    bundle = build_feature_frames(cfg)
+    assert_no_excluded_features(bundle["feature_cols"], False)
+    remaining_pruned = [
+        c for c in bundle["feature_cols"]
+        if any(c.startswith(prefix) for prefix in PRUNED_CATEGORY_PREFIXES)
+    ]
+    assert not remaining_pruned, f"Pruned category features present: {remaining_pruned}"
+
+    assert isinstance(frozen_feature_names, (list, tuple)), "Frozen feature list is required"
+    frozen_names = list(frozen_feature_names)
+    assert len(frozen_names) == 140
+    assert len(set(frozen_names)) == 140, "Frozen feature list contains duplicates"
+    assert all(isinstance(name, str) for name in frozen_names), "Frozen feature names must be strings"
+    assert set(bundle["feature_cols"]) == set(frozen_names), (
+        "Frozen feature set does not match built feature columns"
+    )
+    assert len(bundle["feature_cols"]) == 140
+    # Enforce canonical frozen order (authoritative JSON) for deterministic execution.
+    bundle["feature_cols"] = frozen_names
+    bundle["X_raw"] = bundle["X_raw"][frozen_names].copy()
+    bundle["X_test_raw"] = bundle["X_test_raw"][frozen_names].copy()
+    bundle["cat_cols"] = [c for c in bundle["cat_cols"] if c in set(frozen_names)]
+    assert list(bundle["feature_cols"]) == list(frozen_feature_names)
+    frozen_feature_match = True
+
+    cox = run_cox_cv(bundle, cfg)
+    Xtr, Xte = prepare_full(bundle["X_raw"], bundle["X_test_raw"], bundle["cat_cols"])
+    dfull = Xtr.copy()
+    dfull["PROGRESSDAY"] = bundle["y_time"]
+    dfull["PROGRESS"] = bundle["y_event"]
+    mfull = CoxPHFitter(penalizer=2.0, l1_ratio=0.0)
+    mfull.fit(dfull, duration_col="PROGRESSDAY", event_col="PROGRESS", show_progress=False)
+    test_pred = mfull.predict_partial_hazard(Xte).values.ravel()
+
+    sub = make_submission(bundle["test"], test_pred)
+    sub_path = output_dir / "submission.csv"
+    sub.to_csv(sub_path, index=False)
+    val = validate_submission(
+        str(sub_path), bundle["test"]["USUBJID"].astype(str).tolist()
+    )
+
+    return {
+        "model": "cox_ph",
+        "feature_variant": "final + prune_uncertain_categories",
+        "n_features": int(len(bundle["feature_cols"])),
+        "penalizer": 2.0,
+        "l1_ratio": 0.0,
+        "n_splits": 5,
+        "seed": 42,
+        "cv_mean": cox["cv_mean"],
+        "cv_std": cox["cv_std"],
+        "fold_scores": cox["fold_scores"],
+        "risk_direction": "higher_prediction_higher_risk",
+        "submission_path": str(sub_path),
+        "submission_validation": val,
+        "frozen_feature_match": frozen_feature_match,
+        "type2_only": True,
+        "type1_validated": False,
+        "leaderboard_submitted": False,
+    }
+
+
 def run_gb_cv(bundle: Dict[str, Any], config: PipelineConfig) -> Dict[str, Any]:
     from sklearn.ensemble import HistGradientBoostingRegressor
     X_raw, y_time, y_event, groups, cat_cols = bundle["X_raw"], bundle["y_time"], bundle["y_event"], bundle["groups"], bundle["cat_cols"]
