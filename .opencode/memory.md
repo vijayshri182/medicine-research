@@ -33,8 +33,8 @@
 - Domain-stratified C-index weighting assumption (pairs weighting) to verify against official metric.
 
 ## Current State and Next Actionable Task
-- Current state: Phase 2 audit complete for train+test (placeholder). Tests pass.
-- Next action: Phase 3 survival EDA + baseline Cox model in Kaggle; or extend local feature engineering. Also verify metric weighting.
+- Current state: Phase 3 baseline notebook + review remediation complete. 31 tests pass.
+- Next action: Run Kaggle notebook; verify metric weighting; domain-shift analysis.
 
 ## Artifacts and Source-of-Truth References
 - Assessment: docs/research/NOVARTIS_BREAST_CANCER_INITIAL_ARCHITECTURE_ASSESSMENT.md

@@ -21,10 +21,12 @@ def validate_submission(path: str, expected_ids: List[str]) -> dict:
     if len(rows) != len(expected_ids):
         raise ValueError(f"row count {len(rows)} != expected {len(expected_ids)}")
     ids = [r["USUBJID"] for r in rows]
+    if len(set(ids)) != len(ids):
+        raise ValueError("duplicate USUBJID in submission")
     if ids != list(expected_ids):
-        # allow set equality but report ordering issue
         if set(ids) != set(expected_ids):
             raise ValueError("submission IDs do not match expected test IDs")
+        raise ValueError("submission ID order does not match expected test order")
     preds = []
     for r in rows:
         try:
@@ -40,6 +42,11 @@ def validate_submission(path: str, expected_ids: List[str]) -> dict:
 def write_submission(path: str, ids: List[str], preds: List[float]) -> None:
     if len(ids) != len(preds):
         raise ValueError("ids and preds length mismatch")
+    if len(set(ids)) != len(ids):
+        raise ValueError("duplicate USUBJID")
+    for p in preds:
+        if not isinstance(p, (int, float)) or not math.isfinite(float(p)):
+            raise ValueError("non-finite prediction")
     with open(path, "w", newline="", encoding="utf-8") as fh:
         w = csv.writer(fh)
         w.writerow(REQUIRED_COLUMNS)

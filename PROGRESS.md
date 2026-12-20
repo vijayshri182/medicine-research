@@ -2,7 +2,7 @@
 
 ## Latest Checkpoint
 - **Date:** 2026-12-20
-- **Phase:** Phase 2 — Novartis Breast Cancer progression prediction module (data audit)
+- **Phase:** Phase 3 — Novartis Breast Cancer survival baseline + review remediation
 - **Status:** Phase 0 assessment complete; Phase 1 scaffolding and data protection complete; Phase 2 data-audit pipeline implemented and run on train/test; 26 automated tests pass. Next: Phase 3 survival baseline model.
 
 ## Completed Work

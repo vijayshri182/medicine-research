@@ -81,15 +81,16 @@ node_modules/
 !research/**
 !templates/**
 
-# Competition data (Kaggle) — never commit
+# Competition data (Kaggle) — never commit (any location)
 novartis-breastcancer/
-data/
-datasets/
+# Root-level data/scratch directories (avoid ignoring src/**/data)
+/data/
+/datasets/
 
-# Generated artifacts / models / submissions — never commit patient-level or derived outputs
-artifacts/
-models/
-submissions/
+# Generated artifacts / models / submissions — never commit patient-level or derived outputs (root-level only)
+/artifacts/
+/models/
+/submissions/
 *.parquet
 *.pkl
 *.pickle

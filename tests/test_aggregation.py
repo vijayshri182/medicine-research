@@ -17,3 +17,15 @@ def test_aggregation_cutoff():
 def test_aggregation_empty():
     agg = aggregate_numeric_by_patient([], day_col="VSTESTDAY", value_cols=["HRTRATE"])
     assert agg == {}
+
+
+def test_ecg_features():
+    from novartis_bc.features.aggregation import ecg_features
+    rows = [
+        {"USUBJID": "p1", "ECGDAY": "10", "QTCFTIME": "450", "QRSINTERV": "7"},  # QRS out of range
+        {"USUBJID": "p1", "ECGDAY": "20", "QTCFTIME": "", "QRSINTERV": "90"},
+    ]
+    agg = ecg_features(rows, cutoff_day=99.0)
+    assert "p1" in agg
+    assert agg["p1"]["ecg_n_obs"] == 2
+    assert agg["p1"].get("QRSINTERV_oor_count", 0) >= 1
