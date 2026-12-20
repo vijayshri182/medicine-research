@@ -32,12 +32,12 @@
 
 ## Latest Session Handoff
 - Date: 2026-12-21
-- Changed: Phase 9 V2 ablation (corrected). Fixed `src/novartis_bc/pipeline.py` CV to `GroupKFold` by `USUBJID` (patient-level separation) + seed param; added `scripts/run_phase9_ablation_v2.py`; wrote `docs/research/diseases/breast-cancer/novartis-progression/PHASE9_CLINICAL_SIGNAL_DISCOVERY.md` (V2).
-- Verified: 89 pytest pass. V2 baseline repro identical (two runs): type-2-only CV mean 0.5803 std 0.0087 (GroupKFold). Real ablation executed (JSON in `artifacts/local/phase9/`, gitignored).
-- Findings (honest): no strong reliable incremental signal beyond baseline raw under grouped CV; missingness-risk proxies (HISTGRAD/RECSTATUS/META/METALOC) show apparent lift but flagged as provenance/missingness risk. V1 StratifiedKFold results superseded.
-- Not verified: type-1, external validation, Kaggle, submission.
-- Next concrete action: provenance review for proxy/H-category columns; keep compact grouped-CV baseline; no model proliferation.
-- Proposed vs completed / simulated vs real: all reported V2 numbers from real local runs.
+- Changed: Phase 10 provenance/missingness/leakage audit (local). Added `MISSINGNESS_RISK_PROXIES`/`EXCLUDED_FROM_PRIMARY` + guard (`assert_no_excluded_features`) in `src/novartis_bc/pipeline.py`; `PipelineConfig.include_excluded_for_audit` defaults False (primary validated excludes proxies). Updated `scripts/run_phase9_ablation_v2.py` to explicit audit mode. Added `tests/test_phase10_exclusions.py`. Report: `docs/research/diseases/breast-cancer/novartis-progression/PHASE10_DATA_PROVENANCE_AND_MISSINGNESS_AUDIT.md`. Machine-readable audit: `artifacts/local/phase10/phase10_audit.json` (gitignored).
+- Verified: `python -m pytest -q` -> 94 passed. Real local audit stats/fold comparisons executed (GroupKFold, seed=42).
+- Findings (honest): HISTGRAD/RECSTATUS1-3/META missingness associated with LOWER event rate (study-process/missingness signal, not clinical severity). METALOC1-6 no missingness. All audited proxies lack independent Day-99 provenance proof from package; classified B/C (not A). Proxies carry predictive signal in this dataset but are excluded from primary validated feature set due to provenance/missingness risk; removing them drops raw-baseline grouped CV (0.5803 -> 0.5479) in audit comparison — not treated as validated clinical lift.
+- Not verified: type-1, external validation, Kaggle, submission; no external study documentation.
+- Next concrete action: keep exclusion guard; only reconsider proxies with independent provenance/temporal documentation. No model proliferation/Kaggle/submission without explicit approval.
+- Proposed vs completed / simulated vs real: all reported numbers from real local runs on real data (aggregate only).
 
 ## Inspection Index
 | Path | Purpose | Last inspected | Finding | Reread triggers |

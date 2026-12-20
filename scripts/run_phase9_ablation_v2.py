@@ -76,8 +76,9 @@ def define_groups(cols):
 
 def main():
     sha = get_sha()
-    base_cfg = PipelineConfig(data_root=DATA_ROOT, mode='baseline', n_splits=N_SPLITS, seed=SEED)
-    final_cfg = PipelineConfig(data_root=DATA_ROOT, mode='final', n_splits=N_SPLITS, seed=SEED)
+    # Audit script: explicitly include excluded proxy columns for comparison only.
+    base_cfg = PipelineConfig(data_root=DATA_ROOT, mode='baseline', n_splits=N_SPLITS, seed=SEED, include_excluded_for_audit=True)
+    final_cfg = PipelineConfig(data_root=DATA_ROOT, mode='final', n_splits=N_SPLITS, seed=SEED, include_excluded_for_audit=True)
     base = build_feature_frames(base_cfg)
     final = build_feature_frames(final_cfg)
     groups = define_groups(final['feature_cols'])

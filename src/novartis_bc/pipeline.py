@@ -24,6 +24,21 @@ TARGETS = ["PROGRESS", "PROGRESSDAY"]
 IDCOL = "USUBJID"
 UNVERIFIED = {"SAECOUNT", "CTCCOUNT", "AEACNRIB", "MHCOUNT", "CMCOUNT"}
 
+# Phase 10: excluded from primary validated feature set.
+# - UNVERIFIED: post-baseline-prone counts (timing not provable).
+# - MISSINGNESS_RISK_PROXIES: baseline-table fields with missingness/provenance risk;
+#   missingness association observed (see Phase 10 audit). Temporal provenance not
+#   independently provable from package; excluded from primary validated pipeline.
+# METALOC1-6 have no missingness but remain in the audited proxy set (provenance not
+# independently verifiable) and are excluded from primary until confirmed.
+MISSINGNESS_RISK_PROXIES = {
+    "HISTGRAD",
+    "RECSTATUS1", "RECSTATUS2", "RECSTATUS3",
+    "META",
+    "METALOC1", "METALOC2", "METALOC3", "METALOC4", "METALOC5", "METALOC6",
+}
+EXCLUDED_FROM_PRIMARY = set(UNVERIFIED) | set(MISSINGNESS_RISK_PROXIES)
+
 
 @dataclass
 class PipelineConfig:
@@ -33,6 +48,9 @@ class PipelineConfig:
     seed: int = 42
     mode: str = "baseline"  # baseline|final
     max_estimators: int = 200  # resource-aware default
+    # Primary validated pipeline excludes temporally uncertain/missingness-risk features.
+    # Set include_excluded_for_audit=True ONLY for explicit audit comparisons.
+    include_excluded_for_audit: bool = False
 
 
 def _ensure_dir(p: Path) -> Path:
@@ -44,6 +62,21 @@ def load_tables(data_root: str) -> Tuple[pd.DataFrame, pd.DataFrame]:
     train = pd.read_csv(os.path.join(data_root, "train.csv"))
     test = pd.read_csv(os.path.join(data_root, "test.csv"))
     return train, test
+
+
+def get_excluded_features(include_excluded_for_audit: bool = False) -> set[str]:
+    """Return the feature exclusion set for the given mode."""
+    if include_excluded_for_audit:
+        return set(UNVERIFIED)
+    return set(EXCLUDED_FROM_PRIMARY)
+
+
+def assert_no_excluded_features(feature_cols: List[str], include_excluded_for_audit: bool = False) -> None:
+    """Fail if excluded features are present in a primary feature set."""
+    excluded = get_excluded_features(include_excluded_for_audit=include_excluded_for_audit)
+    bad = sorted([c for c in feature_cols if c in excluded])
+    if bad:
+        raise ValueError(f"Excluded features present in primary feature set: {bad}")
 
 
 def build_feature_frames(config: PipelineConfig) -> Dict[str, Any]:
@@ -66,13 +99,16 @@ def build_feature_frames(config: PipelineConfig) -> Dict[str, Any]:
             test_fe[IDCOL] = test[IDCOL].values
 
     feature_cols = [c for c in train_fe.columns if c not in TARGETS + [IDCOL] and c in test_fe.columns]
-    feature_cols = [c for c in feature_cols if c not in UNVERIFIED]
+    excluded = get_excluded_features(config.include_excluded_for_audit)
+    feature_cols = [c for c in feature_cols if c not in excluded]
     # drop columns that are entirely missing
     keep = []
     for c in feature_cols:
         if train_fe[c].notna().any() or test_fe[c].notna().any():
             keep.append(c)
     feature_cols = keep
+    # Guard: primary pipeline must not silently contain excluded features.
+    assert_no_excluded_features(feature_cols, include_excluded_for_audit=config.include_excluded_for_audit)
 
     X_raw = train_fe[feature_cols].copy()
     X_test_raw = test_fe[feature_cols].copy()
