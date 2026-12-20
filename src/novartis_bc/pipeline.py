@@ -24,6 +24,12 @@ TARGETS = ["PROGRESS", "PROGRESSDAY"]
 IDCOL = "USUBJID"
 UNVERIFIED = {"SAECOUNT", "CTCCOUNT", "AEACNRIB", "MHCOUNT", "CMCOUNT"}
 
+# Phase 14: provenance/timing-uncertain sparse category blocks, pruned from challenger.
+PRUNED_CATEGORY_PREFIXES = (
+    "SAEHLG_", "SAESOC_", "CTCHLG_", "CTCSOC_",
+    "MHHLG_", "MHSOC_", "CMATC_",
+)
+
 # Phase 10: excluded from primary validated feature set.
 # - UNVERIFIED: post-baseline-prone counts (timing not provable).
 # - MISSINGNESS_RISK_PROXIES: baseline-table fields with missingness/provenance risk;
@@ -51,6 +57,8 @@ class PipelineConfig:
     # Primary validated pipeline excludes temporally uncertain/missingness-risk features.
     # Set include_excluded_for_audit=True ONLY for explicit audit comparisons.
     include_excluded_for_audit: bool = False
+    # Phase 15 best reproducible challenger: prune timing-uncertain sparse category blocks.
+    prune_uncertain_categories: bool = False
 
 
 def _ensure_dir(p: Path) -> Path:
@@ -77,6 +85,11 @@ def assert_no_excluded_features(feature_cols: List[str], include_excluded_for_au
     bad = sorted([c for c in feature_cols if c in excluded])
     if bad:
         raise ValueError(f"Excluded features present in primary feature set: {bad}")
+
+
+def prune_uncertain_category_features(cols: List[str]) -> List[str]:
+    """Remove sparse AE/CTC/MH/CM category blocks from a feature list."""
+    return [c for c in cols if not any(c.startswith(prefix) for prefix in PRUNED_CATEGORY_PREFIXES)]
 
 
 def build_feature_frames(config: PipelineConfig) -> Dict[str, Any]:
@@ -106,7 +119,8 @@ def build_feature_frames(config: PipelineConfig) -> Dict[str, Any]:
     for c in feature_cols:
         if train_fe[c].notna().any() or test_fe[c].notna().any():
             keep.append(c)
-    feature_cols = keep
+    if config.prune_uncertain_categories:
+        feature_cols = prune_uncertain_category_features(feature_cols)
     # Guard: primary pipeline must not silently contain excluded features.
     assert_no_excluded_features(feature_cols, include_excluded_for_audit=config.include_excluded_for_audit)
 

@@ -33,14 +33,16 @@
 ## Latest Session Handoff
 - Date: 2026-12-21
 - Changed: Phase 10.1 discrepancy investigation closed; Phase 11 primary baseline and Phase 12 longitudinal ablation executed. Found root causes: (1) Phase 9 report fold list was a transcription error; authoritative JSON (`artifacts/local/phase9/phase9_ablation_v2_results.json`) is correct and reproducible. (2) dtype drift in engineered bundle caused fake comparison difference; fixed with `_normalize_dtypes()` in `src/novartis_bc/pipeline.py`. Updated Phase 9/10 reports, MASTER_WBS, memory, and added dtype-normalization test.
-- Verified: `python -m pytest -q` -> 95 passed after Phase 10.1/11/12; 96 passed after Phase 13; 97 passed after Phase 14. Baseline raw (audit mode, 287, GroupKFold USUBJID, seed=42, CoxPH penalizer=2.0) reproduced twice identically: folds [0.583963,0.583622,0.566902,0.574668,0.592247], mean 0.580281, std 0.008699. GroupKFold splits confirmed deterministic.
+- Verified: `python -m pytest -q` -> 95 passed after Phase 10.1/11/12; 96 after Phase 13; 97 after Phase 14; 98 after Phase 15; 99 after Phase 16. Baseline raw (audit mode, 287, GroupKFold USUBJID, seed=42, CoxPH penalizer=2.0) reproduced twice identically: folds [0.583963,0.583622,0.566902,0.574668,0.592247], mean 0.580281, std 0.008699. GroupKFold splits confirmed deterministic.
 - Findings (honest): No pipeline/model discrepancy; documentation transcription error + dtype-drift encoding artifact. Primary exclusion guard remains enforced.
 - Not verified: type-1, external validation, Kaggle, submission.
 - Phase 11 executed: primary validated baseline (proxies excluded) mean 0.547869 std 0.017770 folds [0.564237,0.574037,0.533805,0.530238,0.537026] n=276; reproducible twice; artifact `artifacts/local/phase11/primary_baseline_results.json` (gitignored).
 - Phase 12 executed: Day-99 engineered ablation; primary+all-engineered mean 0.564376 std 0.013834 (+0.0165 vs primary, near fold std); artifact `artifacts/local/phase12/longitudinal_ablation_results.json`. Not adopted yet.
 - Phase 13 executed: penalizer sensitivity {1,2,5,10}; all-engineered CV better than primary at every setting (+0.012 to +0.017); coefficient sign consistency high but dominated by sparse AE/CTC/MH/SAE/CM category flags (provenance/timing caution). Artifact `artifacts/local/phase13/stability_results.json`. Not promoted.
 - Phase 14 executed: pruned challenger (AE/CTC/MH/CM category blocks removed) mean 0.577255 std 0.024290 n=140, better than primary (0.547869) and all-engineered (0.564376); artifact `artifacts/local/phase14/pruning_results.json`. Not promoted yet.
-- Next concrete action: Phase 15 validate pruned challenger (reproducibility + penalizer sensitivity) before promotion.
+- Phase 15 executed: pruned challenger reproducible, paired diff +0.0294 (5/5 folds better), better across penalizers; promoted as best reproducible type-2-only challenger (0.577255 ± 0.024290, n=140).
+- Phase 16 executed: competition-ready local runner added (`scripts/run_pruned_challenger.py`, config flag `prune_uncertain_categories`); real CV matched Phase 15; local submission artifact validated (6 rows, finite, ids match). No Kaggle/submission.
+- Next concrete action: Phase 17 domain-shift/type-1 risk analysis without false validation, if evidence supports.
 - Proposed vs completed / simulated vs real: all reported numbers from real local runs.
 
 ## Inspection Index

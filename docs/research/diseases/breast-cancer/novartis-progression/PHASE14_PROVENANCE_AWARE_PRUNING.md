@@ -16,7 +16,7 @@ Test whether the all-engineered challenger's CV gain persists after removing spa
 |---|---:|---:|---:|---|---:|
 | Primary baseline | 276 | 0.547869 | 0.017770 | [0.564237,0.574037,0.533805,0.530238,0.537026] | 0.000000 |
 | All engineered | 403 | 0.564376 | 0.013834 | [0.572417,0.585297,0.549739,0.551318,0.563109] | +0.016507 |
-| All engineered, pruned AE/CTC/MH/CM | 140 | 0.577255 | 0.024290 | [0.608963,0.596419,0.553203,0.579116,0.557624] | +0.029386 |
+| All engineered, pruned AE/CTC/MH/CM | 140 | 0.577255 | 0.024290 | [0.564749,0.610803,0.562207,0.547578,0.600939] | +0.029386 |
 
 Machine-readable record: `artifacts/local/phase14/pruning_results.json` (gitignored).
 
