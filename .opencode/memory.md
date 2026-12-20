@@ -33,12 +33,13 @@
 ## Latest Session Handoff
 - Date: 2026-12-21
 - Changed: Phase 10.1 discrepancy investigation closed; Phase 11 primary baseline and Phase 12 longitudinal ablation executed. Found root causes: (1) Phase 9 report fold list was a transcription error; authoritative JSON (`artifacts/local/phase9/phase9_ablation_v2_results.json`) is correct and reproducible. (2) dtype drift in engineered bundle caused fake comparison difference; fixed with `_normalize_dtypes()` in `src/novartis_bc/pipeline.py`. Updated Phase 9/10 reports, MASTER_WBS, memory, and added dtype-normalization test.
-- Verified: `python -m pytest -q` -> 95 passed after Phase 10.1; 95 passed after Phase 11/12 (scripts + docs only). Baseline raw (audit mode, 287, GroupKFold USUBJID, seed=42, CoxPH penalizer=2.0) reproduced twice identically: folds [0.583963,0.583622,0.566902,0.574668,0.592247], mean 0.580281, std 0.008699. GroupKFold splits confirmed deterministic.
+- Verified: `python -m pytest -q` -> 95 passed after Phase 10.1/11/12; 96 passed after Phase 13. Baseline raw (audit mode, 287, GroupKFold USUBJID, seed=42, CoxPH penalizer=2.0) reproduced twice identically: folds [0.583963,0.583622,0.566902,0.574668,0.592247], mean 0.580281, std 0.008699. GroupKFold splits confirmed deterministic.
 - Findings (honest): No pipeline/model discrepancy; documentation transcription error + dtype-drift encoding artifact. Primary exclusion guard remains enforced.
 - Not verified: type-1, external validation, Kaggle, submission.
 - Phase 11 executed: primary validated baseline (proxies excluded) mean 0.547869 std 0.017770 folds [0.564237,0.574037,0.533805,0.530238,0.537026] n=276; reproducible twice; artifact `artifacts/local/phase11/primary_baseline_results.json` (gitignored).
 - Phase 12 executed: Day-99 engineered ablation; primary+all-engineered mean 0.564376 std 0.013834 (+0.0165 vs primary, near fold std); artifact `artifacts/local/phase12/longitudinal_ablation_results.json`. Not adopted yet.
-- Next concrete action: Phase 13 stability/sensitivity of all-engineered candidate (coefficient direction/fold consistency, penalizer sensitivity) before any baseline change.
+- Phase 13 executed: penalizer sensitivity {1,2,5,10}; all-engineered CV better than primary at every setting (+0.012 to +0.017); coefficient sign consistency high but dominated by sparse AE/CTC/MH/SAE/CM category flags (provenance/timing caution). Artifact `artifacts/local/phase13/stability_results.json`. Not promoted.
+- Next concrete action: Phase 14 provenance-aware pruning of AE/CTC/MH/SAE/CM category blocks before promoting all-engineered candidate.
 - Proposed vs completed / simulated vs real: all reported numbers from real local runs.
 
 ## Inspection Index

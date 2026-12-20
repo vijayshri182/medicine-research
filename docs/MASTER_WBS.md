@@ -22,6 +22,7 @@ NOT STARTED | READY | IN PROGRESS | REVIEW | REWORK | CLOSED | BLOCKED
 | WBS-12 | Phase 10.1 reproducibility discrepancy investigation | CLOSED | Report transcription error + dtype drift fixed; JSON authoritative |
 | WBS-13 | Phase 11 primary validated baseline (proxies excluded) | CLOSED | 422b423-based; reproducible; see Phase 11 report |
 | WBS-14 | Phase 12 Day-99 longitudinal ablation vs primary baseline | CLOSED | Small gains; not decisive; see Phase 12 report |
+| WBS-15 | Phase 13 stability/penalizer sensitivity | CLOSED | All-engineered advantage stable; not promoted; see Phase 13 report |
 
 ## Current approved baseline (primary validated, local, real)
 - Model: CoxPHFitter (penalizer=2.0, l1_ratio=0.0), fold-contained preprocessing.
@@ -40,7 +41,8 @@ NOT STARTED | READY | IN PROGRESS | REVIEW | REWORK | CLOSED | BLOCKED
 ## Next justified phases (roadmap)
 - Phase 11 (completed): primary-validated baseline (proxies excluded) with identical grouped CV; recorded as new approved baseline.
 - Phase 12 (completed): longitudinal Day-99 features added small mean gains; all-engineered +0.0165 near fold std; not adopted yet.
-- Phase 13 (active candidate): stability/sensitivity analysis of all-engineered candidate before adoption.
+- Phase 13 (completed): all-engineered advantage stable across penalizers; not promoted due small gain + sparse category provenance risk.
+- Phase 14 (active candidate): provenance-aware pruning of AE/CTC/MH/SAE/CM category blocks before promotion.
 - Phase 13 (candidate): robustness/sensitivity (penalizer, feature stability, missingness handling) — only if justified.
 - Phase 14 (candidate): domain-shift/type-1 risk analysis (no false validation).
 - Kaggle execution only if credentials provided + concrete reason.
