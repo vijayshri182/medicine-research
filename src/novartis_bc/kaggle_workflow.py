@@ -11,11 +11,15 @@ Safety:
 """
 from __future__ import annotations
 
+import base64
+import hashlib
+import io
 import json
 import os
 import re
 import shutil
 import subprocess
+import zipfile
 from dataclasses import dataclass, asdict
 from datetime import datetime, timezone
 from pathlib import Path
@@ -138,6 +142,232 @@ def verify_competition_access(
     }
 
 
+def sha256_bytes(data: bytes) -> str:
+    return hashlib.sha256(data).hexdigest()
+
+
+def load_frozen_feature_config(project_root: Optional[Path] = None) -> Dict[str, Any]:
+    root = get_repo_root(project_root)
+    frozen_src = root / "docs/research/diseases/breast-cancer/novartis-progression/PHASE18_FROZEN_CANDIDATE_FEATURES.json"
+    if not frozen_src.exists():
+        raise FileNotFoundError(f"Frozen feature JSON missing: {frozen_src}")
+    data = json.loads(frozen_src.read_text(encoding="utf-8"))
+    names = data.get("feature_names") if isinstance(data, dict) else None
+    if (
+        not isinstance(data, dict)
+        or data.get("n_features") != 140
+        or not isinstance(names, list)
+        or len(names) != 140
+        or len(set(names)) != 140
+        or not all(isinstance(name, str) for name in names)
+    ):
+        raise ValueError("Frozen feature JSON must have n_features==140 and 140 unique string feature_names")
+    return data
+
+
+def build_embedded_source_archive(project_root: Optional[Path] = None) -> bytes:
+    """Build a deterministic zip of required novartis_bc source files."""
+    root = get_repo_root(project_root)
+    src_pkg = root / "src" / "novartis_bc"
+    if not src_pkg.exists():
+        raise FileNotFoundError(f"Bundled source package missing: {src_pkg}")
+    files = sorted(
+        p for p in src_pkg.rglob("*")
+        if p.is_file() and p.suffix == ".py" and "__pycache__" not in p.parts
+    )
+    if not files:
+        raise FileNotFoundError(f"No Python source files found under: {src_pkg}")
+    # Ensure frozen runner exists in the embedded source.
+    pipeline = src_pkg / "pipeline.py"
+    if not pipeline.exists() or "def run_frozen_candidate" not in pipeline.read_text(encoding="utf-8"):
+        raise ValueError("Embedded source missing frozen runner (run_frozen_candidate)")
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=9) as zf:
+        for path in files:
+            arcname = path.relative_to(root / "src").as_posix()  # novartis_bc/...
+            info = zipfile.ZipInfo(arcname)
+            info.date_time = (2026, 1, 1, 0, 0, 0)
+            info.compress_type = zipfile.ZIP_DEFLATED
+            # Normalize line endings for deterministic bytes.
+            text = path.read_text(encoding="utf-8").replace("\r\n", "\n")
+            zf.writestr(info, text.encode("utf-8"))
+    return buf.getvalue()
+
+
+def _b64_lines(data: bytes, width: int = 120) -> List[str]:
+    s = base64.b64encode(data).decode("ascii")
+    return [s[i:i + width] for i in range(0, len(s), width)]
+
+
+def render_self_contained_final_notebook(project_root: Optional[Path] = None) -> Dict[str, Any]:
+    """Render a self-contained Kaggle notebook with embedded frozen JSON + source."""
+    root = get_repo_root(project_root)
+    frozen = load_frozen_feature_config(root)
+    frozen_src = root / "docs/research/diseases/breast-cancer/novartis-progression/PHASE18_FROZEN_CANDIDATE_FEATURES.json"
+    frozen_bytes = frozen_src.read_bytes()  # exact authoritative bytes for SHA-256 match
+    frozen_sha = sha256_bytes(frozen_bytes)
+    src_zip = build_embedded_source_archive(root)
+    src_sha = sha256_bytes(src_zip)
+
+    frozen_b64 = _b64_lines(frozen_bytes)
+    src_b64 = _b64_lines(src_zip)
+
+    bootstrap = [
+        "import base64, hashlib, io, json, os, sys, zipfile\n",
+        "from pathlib import Path\n",
+        "\n",
+        f"EXPECTED_FROZEN_SHA256 = {frozen_sha!r}\n",
+        "EXPECTED_N_FEATURES = 140\n",
+        "EXPECTED_MODEL = 'cox_ph'\n",
+        "EXPECTED_PENALIZER = 2.0\n",
+        "EXPECTED_L1_RATIO = 0.0\n",
+        "EXPECTED_N_SPLITS = 5\n",
+        "EXPECTED_SEED = 42\n",
+        "EMBEDDED_FROZEN_JSON_B64 = (\n",
+    ]
+    for line in frozen_b64:
+        bootstrap.append(f"    {line!r}\n")
+    bootstrap += [
+        ")\n",
+        "EMBEDDED_SRC_ZIP_B64 = (\n",
+    ]
+    for line in src_b64:
+        bootstrap.append(f"    {line!r}\n")
+    bootstrap += [
+        ")\n",
+        "\n",
+        "work = Path('/kaggle/working') if Path('/kaggle/working').exists() else Path.cwd()\n",
+        "work.mkdir(parents=True, exist_ok=True)\n",
+        "src_dir = work / '_embedded_src'\n",
+        "if src_dir.exists():\n",
+        "    import shutil\n",
+        "    shutil.rmtree(src_dir)\n",
+        "src_dir.mkdir(parents=True, exist_ok=True)\n",
+        "frozen_path = work / 'phase18_frozen_features.json'\n",
+        "\n",
+        "frozen_bytes = base64.b64decode(EMBEDDED_FROZEN_JSON_B64.encode('ascii'))\n",
+        "actual_frozen_sha = hashlib.sha256(frozen_bytes).hexdigest()\n",
+        "if actual_frozen_sha != EXPECTED_FROZEN_SHA256:\n",
+        "    raise ValueError(f'Frozen JSON SHA256 mismatch: {actual_frozen_sha} != {EXPECTED_FROZEN_SHA256}')\n",
+        "frozen_data = json.loads(frozen_bytes.decode('utf-8'))\n",
+        "names = frozen_data.get('feature_names')\n",
+        "if frozen_data.get('n_features') != EXPECTED_N_FEATURES or not isinstance(names, list) or len(names) != EXPECTED_N_FEATURES or len(set(names)) != EXPECTED_N_FEATURES:\n",
+        "    raise ValueError('Frozen feature config must contain exactly 140 unique feature_names')\n",
+        "if not all(isinstance(n, str) for n in names):\n",
+        "    raise ValueError('Frozen feature names must be strings')\n",
+        "frozen_path.write_bytes(frozen_bytes)\n",
+        "\n",
+        "src_zip_bytes = base64.b64decode(EMBEDDED_SRC_ZIP_B64.encode('ascii'))\n",
+        "with zipfile.ZipFile(io.BytesIO(src_zip_bytes)) as zf:\n",
+        "    zf.extractall(src_dir)\n",
+        "if str(src_dir) not in sys.path:\n",
+        "    sys.path.insert(0, str(src_dir))\n",
+        "if str(work) not in sys.path:\n",
+        "    sys.path.insert(0, str(work))\n",
+        "\n",
+        "# Dynamic input discovery under /kaggle/input (no fixed mount assumption).\n",
+        "input_root = Path('/kaggle/input')\n",
+        "input_files = []\n",
+        "if input_root.exists():\n",
+        "    for p in sorted(input_root.rglob('*')):\n",
+        "        if p.is_file():\n",
+        "            input_files.append(str(p))\n",
+        "DATA_ROOT = None\n",
+        "for c in [\n",
+        "    '/kaggle/input/novartis-breastcancer',\n",
+        "    '/kaggle/input/competitions/novartis-breastcancer',\n",
+        "    '/kaggle/input',\n",
+        "    'novartis-breastcancer',\n",
+        "    '../novartis-breastcancer',\n",
+        "]:\n",
+        "    if os.path.exists(os.path.join(c, 'train.csv')) and os.path.exists(os.path.join(c, 'test.csv')):\n",
+        "        DATA_ROOT = c\n",
+        "        break\n",
+        "if DATA_ROOT is None and input_root.exists():\n",
+        "    for p in sorted(input_root.rglob('train.csv')):\n",
+        "        cand = str(p.parent)\n",
+        "        if os.path.exists(os.path.join(cand, 'test.csv')):\n",
+        "            DATA_ROOT = cand\n",
+        "            break\n",
+        "if DATA_ROOT is None:\n",
+        "    raise FileNotFoundError('train.csv/test.csv not found under /kaggle/input')\n",
+        "\n",
+        "import importlib, platform\n",
+        "required_modules = ['novartis_bc.pipeline', 'lifelines', 'pandas', 'numpy', 'sklearn']\n",
+        "import_checks = {}\n",
+        "for mod in required_modules:\n",
+        "    importlib.import_module(mod)\n",
+        "    import_checks[mod] = True\n",
+        "from novartis_bc.pipeline import run_frozen_candidate, EXCLUDED_FROM_PRIMARY, PRUNED_CATEGORY_PREFIXES\n",
+        "\n",
+        "diagnostics = {\n",
+        "    'python_version': platform.python_version(),\n",
+        "    'cwd': os.getcwd(),\n",
+        "    'data_root': DATA_ROOT,\n",
+        "    'input_files_count': len(input_files),\n",
+        "    'input_files_sample': input_files[:50],\n",
+        "    'embedded_frozen_json_sha256': actual_frozen_sha,\n",
+        "    'frozen_feature_count': len(names),\n",
+        "    'frozen_feature_unique_count': len(set(names)),\n",
+        "    'extracted_src_dir': str(src_dir),\n",
+        "    'extracted_frozen_json_path': str(frozen_path),\n",
+        "    'required_imports': import_checks,\n",
+        "    'model_config': {\n",
+        "        'model': EXPECTED_MODEL,\n",
+        "        'penalizer': EXPECTED_PENALIZER,\n",
+        "        'l1_ratio': EXPECTED_L1_RATIO,\n",
+        "        'n_splits': EXPECTED_N_SPLITS,\n",
+        "        'seed': EXPECTED_SEED,\n",
+        "        'prune_uncertain_categories': True,\n",
+        "        'risk_direction': 'higher_prediction_higher_risk',\n",
+        "        'type2_only': True,\n",
+        "    },\n",
+        "    'excluded_feature_count': len(EXCLUDED_FROM_PRIMARY),\n",
+        "    'pruned_prefix_count': len(PRUNED_CATEGORY_PREFIXES),\n",
+        "}\n",
+        "with open(work / 'phase19_diagnostics.json', 'w', encoding='utf-8') as fh:\n",
+        "    json.dump(diagnostics, fh, indent=2)\n",
+        "print(json.dumps({k:v for k,v in diagnostics.items() if k != 'input_files_sample'}, indent=2))\n",
+        "print('INPUT_FILES_SAMPLE=', diagnostics['input_files_sample'][:10])\n",
+    ]
+
+    run_cell = [
+        "record = run_frozen_candidate(DATA_ROOT, str(work), frozen_feature_names=names)\n",
+        "with open(work / 'phase19_run_record.json', 'w', encoding='utf-8') as fh:\n",
+        "    json.dump(record, fh, indent=2)\n",
+        "print(json.dumps({k: v for k, v in record.items() if k != 'fold_scores'}, indent=2))\n",
+        "print('fold_scores=', record['fold_scores'])\n",
+    ]
+
+    nb = {
+        "cells": [
+            {
+                "cell_type": "markdown",
+                "metadata": {},
+                "source": [
+                    "# Novartis Breast Cancer - Final (self-contained frozen pipeline)\n",
+                    "\n",
+                    "Self-contained Kaggle execution notebook. Embeds the authoritative frozen feature config and required `novartis_bc` source archive, extracts them into `/kaggle/working`, verifies SHA-256/count, then runs the frozen Cox candidate only. No competition submission is performed.\n",
+                ],
+            },
+            {"cell_type": "code", "execution_count": None, "metadata": {}, "outputs": [], "source": bootstrap},
+            {"cell_type": "code", "execution_count": None, "metadata": {}, "outputs": [], "source": run_cell},
+        ],
+        "metadata": {
+            "kernelspec": {"display_name": "Python 3", "language": "python", "name": "python3"},
+            "language_info": {"name": "python", "version": "3.10"},
+        },
+        "nbformat": 4,
+        "nbformat_minor": 5,
+    }
+    return {
+        "notebook": nb,
+        "frozen_sha256": frozen_sha,
+        "source_archive_sha256": src_sha,
+        "n_features": len(frozen["feature_names"]),
+    }
+
+
 def package_notebook(
     config: NotebookConfig,
     username: str,
@@ -158,25 +388,24 @@ def package_notebook(
     if not frozen_src.exists():
         return {"success": False, "error": f"Frozen feature JSON missing: {frozen_src}"}
     try:
-        frozen_data = json.loads(frozen_src.read_text(encoding="utf-8"))
+        frozen_data = load_frozen_feature_config(root)
     except Exception as e:
         return {"success": False, "error": f"Frozen feature JSON is invalid: {e}"}
-    feature_names = frozen_data.get("feature_names") if isinstance(frozen_data, dict) else None
-    if (
-        not isinstance(frozen_data, dict)
-        or frozen_data.get("n_features") != 140
-        or not isinstance(feature_names, list)
-        or len(feature_names) != 140
-        or not all(isinstance(name, str) for name in feature_names)
-    ):
-        return {"success": False, "error": "Frozen feature JSON must have n_features==140 and a feature_names list of 140 strings"}
 
     if output_dir is None:
         output_dir = root / "artifacts" / "kaggle" / config.name
     output_dir.mkdir(parents=True, exist_ok=True)
 
     notebook_out = output_dir / config.code_file
-    prepare_notebook(template, notebook_out)
+    rendered = None
+    if config.name == "final":
+        try:
+            rendered = render_self_contained_final_notebook(root)
+        except Exception as e:
+            return {"success": False, "error": f"Failed to render self-contained notebook: {e}"}
+        notebook_out.write_text(json.dumps(rendered["notebook"], indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
+    else:
+        prepare_notebook(template, notebook_out)
 
     # Bundle shared source package so notebook can import it (no duplicated research logic).
     dst_pkg = output_dir / "novartis_bc"
@@ -238,6 +467,9 @@ def package_notebook(
         "internet_enabled": meta["enable_internet"],
         "bundled_source": str(dst_pkg),
         "frozen_features_path": str(frozen_out),
+        "frozen_features_sha256": (rendered or {}).get("frozen_sha256") or sha256_bytes(frozen_src.read_bytes()),
+        "embedded_source_archive_sha256": (rendered or {}).get("source_archive_sha256"),
+        "self_contained": config.name == "final",
     }
 
 
