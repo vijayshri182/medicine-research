@@ -67,3 +67,20 @@ def test_build_feature_frames_audit_mode_includes_proxies_but_still_blocks_unver
     assert "META" in cols
     # unverified still blocked
     assert not (cols & UNVERIFIED)
+
+
+def test_normalize_dtypes_makes_numeric_like_object_columns_numeric():
+    import pandas as pd
+    from novartis_bc.pipeline import _normalize_dtypes
+
+    df = pd.DataFrame({
+        "a": ["1", "2", "3"],
+        "b": [1.0, 2.0, None],
+        "c": ["x", "y", "z"],
+        "d": ["0", "1", ""],
+    })
+    out = _normalize_dtypes(df)
+    assert pd.api.types.is_numeric_dtype(out["a"])
+    assert pd.api.types.is_numeric_dtype(out["b"])
+    assert not pd.api.types.is_numeric_dtype(out["c"])
+    assert pd.api.types.is_numeric_dtype(out["d"])

@@ -110,8 +110,8 @@ def build_feature_frames(config: PipelineConfig) -> Dict[str, Any]:
     # Guard: primary pipeline must not silently contain excluded features.
     assert_no_excluded_features(feature_cols, include_excluded_for_audit=config.include_excluded_for_audit)
 
-    X_raw = train_fe[feature_cols].copy()
-    X_test_raw = test_fe[feature_cols].copy()
+    X_raw = _normalize_dtypes(train_fe[feature_cols].copy())
+    X_test_raw = _normalize_dtypes(test_fe[feature_cols].copy())
     y_time = train["PROGRESSDAY"].values.astype(float)
     y_event = train["PROGRESS"].values.astype(int)
     groups = train[IDCOL].values
@@ -129,6 +129,27 @@ def build_feature_frames(config: PipelineConfig) -> Dict[str, Any]:
         "cat_cols": cat_cols,
         "feature_cols": feature_cols,
     }
+
+
+def _normalize_dtypes(df: pd.DataFrame) -> pd.DataFrame:
+    """Coerce object columns to numeric when values are numeric-like.
+
+    Keeps truly categorical/text columns as object. This prevents the same column
+    from being treated as numeric in baseline mode and categorical in engineered
+    mode due to DataFrame construction dtype drift.
+    """
+    out = df.copy()
+    for c in out.columns:
+        if pd.api.types.is_numeric_dtype(out[c]):
+            continue
+        # try numeric conversion; keep as object only if many non-numeric non-missing values
+        converted = pd.to_numeric(out[c], errors="coerce")
+        orig_non_missing = out[c].notna() & ~out[c].astype(str).str.strip().isin(["", "nan", "None", "NaN", "<NA>"])
+        conv_non_missing = converted.notna()
+        # if conversion preserves all non-missing values, treat as numeric
+        if orig_non_missing.sum() == 0 or conv_non_missing.sum() == orig_non_missing.sum():
+            out[c] = converted
+    return out
 
 
 def _to_cat_df(df: pd.DataFrame, cat_cols: List[str]) -> pd.DataFrame:

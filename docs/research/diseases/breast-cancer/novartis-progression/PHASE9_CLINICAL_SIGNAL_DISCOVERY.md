@@ -19,7 +19,7 @@ V2 fixes: `GroupKFold` by `USUBJID` (patient-level separation), seed passed/reco
 ## 3. Baseline reproduction (V2, validated)
 Config: CoxPHFitter(penalizer=2.0,l1_ratio=0.0), GroupKFold(n_splits=5) by USUBJID, seed=42, fold-contained preprocessing (category maps + imputer), low-variance columns dropped per fold. Metric: Harrell C-index, **type-2-only**.
 
-- Repro run 1 = run 2 (identical fold scores): **0.5803 ± 0.0087**, folds `[0.5756, 0.5689, 0.5922, 0.5864, 0.5782]`, n_features=287 (post-filter).
+- Repro run 1 = run 2 (identical fold scores): **0.5803 ± 0.0087**, folds `[0.5840, 0.5836, 0.5669, 0.5747, 0.5922]` (authoritative: `artifacts/local/phase9/phase9_ablation_v2_results.json`), n_features=287 (input; per-fold post-variance-filter 222-225).
 - n_train=1146, n_test=6 (visible), events=606, censored=540, all STUDYTYPE=2.
 - Censored patients retained (Cox). No type-1 validation.
 

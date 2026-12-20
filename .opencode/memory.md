@@ -32,12 +32,14 @@
 
 ## Latest Session Handoff
 - Date: 2026-12-21
-- Changed: Phase 10 provenance/missingness/leakage audit (local). Added `MISSINGNESS_RISK_PROXIES`/`EXCLUDED_FROM_PRIMARY` + guard (`assert_no_excluded_features`) in `src/novartis_bc/pipeline.py`; `PipelineConfig.include_excluded_for_audit` defaults False (primary validated excludes proxies). Updated `scripts/run_phase9_ablation_v2.py` to explicit audit mode. Added `tests/test_phase10_exclusions.py`. Report: `docs/research/diseases/breast-cancer/novartis-progression/PHASE10_DATA_PROVENANCE_AND_MISSINGNESS_AUDIT.md`. Machine-readable audit: `artifacts/local/phase10/phase10_audit.json` (gitignored).
-- Verified: `python -m pytest -q` -> 94 passed. Real local audit stats/fold comparisons executed (GroupKFold, seed=42).
-- Findings (honest): HISTGRAD/RECSTATUS1-3/META missingness associated with LOWER event rate (study-process/missingness signal, not clinical severity). METALOC1-6 no missingness. All audited proxies lack independent Day-99 provenance proof from package; classified B/C (not A). Proxies carry predictive signal in this dataset but are excluded from primary validated feature set due to provenance/missingness risk; removing them drops raw-baseline grouped CV (0.5803 -> 0.5479) in audit comparison — not treated as validated clinical lift.
-- Not verified: type-1, external validation, Kaggle, submission; no external study documentation.
-- Next concrete action: keep exclusion guard; only reconsider proxies with independent provenance/temporal documentation. No model proliferation/Kaggle/submission without explicit approval.
-- Proposed vs completed / simulated vs real: all reported numbers from real local runs on real data (aggregate only).
+- Changed: Phase 10.1 discrepancy investigation closed; Phase 11 primary baseline and Phase 12 longitudinal ablation executed. Found root causes: (1) Phase 9 report fold list was a transcription error; authoritative JSON (`artifacts/local/phase9/phase9_ablation_v2_results.json`) is correct and reproducible. (2) dtype drift in engineered bundle caused fake comparison difference; fixed with `_normalize_dtypes()` in `src/novartis_bc/pipeline.py`. Updated Phase 9/10 reports, MASTER_WBS, memory, and added dtype-normalization test.
+- Verified: `python -m pytest -q` -> 95 passed after Phase 10.1; 95 passed after Phase 11/12 (scripts + docs only). Baseline raw (audit mode, 287, GroupKFold USUBJID, seed=42, CoxPH penalizer=2.0) reproduced twice identically: folds [0.583963,0.583622,0.566902,0.574668,0.592247], mean 0.580281, std 0.008699. GroupKFold splits confirmed deterministic.
+- Findings (honest): No pipeline/model discrepancy; documentation transcription error + dtype-drift encoding artifact. Primary exclusion guard remains enforced.
+- Not verified: type-1, external validation, Kaggle, submission.
+- Phase 11 executed: primary validated baseline (proxies excluded) mean 0.547869 std 0.017770 folds [0.564237,0.574037,0.533805,0.530238,0.537026] n=276; reproducible twice; artifact `artifacts/local/phase11/primary_baseline_results.json` (gitignored).
+- Phase 12 executed: Day-99 engineered ablation; primary+all-engineered mean 0.564376 std 0.013834 (+0.0165 vs primary, near fold std); artifact `artifacts/local/phase12/longitudinal_ablation_results.json`. Not adopted yet.
+- Next concrete action: Phase 13 stability/sensitivity of all-engineered candidate (coefficient direction/fold consistency, penalizer sensitivity) before any baseline change.
+- Proposed vs completed / simulated vs real: all reported numbers from real local runs.
 
 ## Inspection Index
 | Path | Purpose | Last inspected | Finding | Reread triggers |

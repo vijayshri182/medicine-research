@@ -105,3 +105,34 @@ Interpretation (honest):
 ## 10. Recommended next step
 
 - Keep primary validated pipeline exclusion in place. Only reconsider proxies with independent provenance/temporal documentation. Do not add model complexity. No Kaggle/submission without explicit approval.
+
+
+---
+
+## Phase 10.1 — Reproducibility discrepancy investigation (closed)
+
+**Investigated:** 2026-12-21 (local)
+
+### Reported discrepancy
+- Phase 9 V2 report text listed baseline folds `[0.5756, 0.5689, 0.5922, 0.5864, 0.5782]` (mean 0.5803, std 0.0087, n=287).
+- Phase 10 audit (same nominal config) produced `[0.5840, 0.5836, 0.5669, 0.5747, 0.5922]` (mean 0.5803, std 0.0087, n=287).
+- Same mean/std but different fold scores triggered Phase 10.1.
+
+### Root cause (actual)
+1. **Phase 9 report transcription error (documentation):** The authoritative Phase 9 JSON (`artifacts/local/phase9/phase9_ablation_v2_results.json`) contains `[0.583963, 0.583622, 0.566902, 0.574668, 0.592247]` (mean 0.580281, std 0.008699, n=287) and is reproducible. The Phase 9 report/memory fold list was wrong; JSON was correct. The report was corrected to cite the JSON.
+2. **Dtype drift (code/engineering):** During Phase 10 audit, a "baseline plus proxies" comparison used a combined (engineered) bundle where baseline columns were stored as object dtype, while the baseline bundle preserved numeric dtypes from CSV. `_normalize_dtypes()` was added in `src/novartis_bc/pipeline.py` so numeric-like columns are treated consistently across baseline/final modes. This removed a fake comparison difference (same feature set, different encoding).
+
+### Reproducibility proof (real, local)
+- Baseline raw (audit mode, 287 features, GroupKFold by USUBJID, seed=42, CoxPH penalizer=2.0/l1=0.0, fold-contained preprocessing): run twice -> identical folds `[0.583963, 0.583622, 0.566902, 0.574668, 0.592247]`, mean 0.580281, std 0.008699.
+- GroupKFold splits confirmed identical across calls/seeds (GroupKFold is deterministic).
+
+### Comparison checks
+- Patient/fold assignment: identical (GroupKFold by `USUBJID`, same 5 splits).
+- Feature names/matrix: same 287 input cols in audit mode; per-fold post-variance-filter 222-225.
+- Preprocessing: fold-contained category maps + median imputer (unchanged).
+- Cox config: same (`penalizer=2.0, l1_ratio=0.0`).
+- Targets/metric: same (`PROGRESSDAY`/`PROGRESS`, Harrell C-index type-2-only).
+- Proxy exclusion guard: verified by `tests/test_phase10_exclusions.py` (default excludes proxies; audit mode explicit).
+
+### Status
+Phase 10.1 closed. Discrepancy explained by report transcription error + dtype-drift encoding artifact; pipeline made deterministic/consistent.
