@@ -23,6 +23,7 @@ NOT STARTED | READY | IN PROGRESS | REVIEW | REWORK | CLOSED | BLOCKED
 | WBS-13 | Phase 11 primary validated baseline (proxies excluded) | CLOSED | 422b423-based; reproducible; see Phase 11 report |
 | WBS-14 | Phase 12 Day-99 longitudinal ablation vs primary baseline | CLOSED | Small gains; not decisive; see Phase 12 report |
 | WBS-15 | Phase 13 stability/penalizer sensitivity | CLOSED | All-engineered advantage stable; not promoted; see Phase 13 report |
+| WBS-16 | Phase 14 provenance-aware pruning | CLOSED | Pruned challenger 0.5773; see Phase 14 report |
 
 ## Current approved baseline (primary validated, local, real)
 - Model: CoxPHFitter (penalizer=2.0, l1_ratio=0.0), fold-contained preprocessing.
@@ -42,7 +43,8 @@ NOT STARTED | READY | IN PROGRESS | REVIEW | REWORK | CLOSED | BLOCKED
 - Phase 11 (completed): primary-validated baseline (proxies excluded) with identical grouped CV; recorded as new approved baseline.
 - Phase 12 (completed): longitudinal Day-99 features added small mean gains; all-engineered +0.0165 near fold std; not adopted yet.
 - Phase 13 (completed): all-engineered advantage stable across penalizers; not promoted due small gain + sparse category provenance risk.
-- Phase 14 (active candidate): provenance-aware pruning of AE/CTC/MH/SAE/CM category blocks before promotion.
+- Phase 14 (completed): pruned challenger mean 0.5773 (std 0.0243), better than primary/all-engineered; needs penalizer/stability validation before promotion.
+- Phase 15 (active candidate): validate pruned challenger (penalizer sensitivity + reproducibility); promote if stable.
 - Phase 13 (candidate): robustness/sensitivity (penalizer, feature stability, missingness handling) — only if justified.
 - Phase 14 (candidate): domain-shift/type-1 risk analysis (no false validation).
 - Kaggle execution only if credentials provided + concrete reason.
