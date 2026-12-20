@@ -21,11 +21,11 @@ NOT STARTED | READY | IN PROGRESS | REVIEW | REWORK | CLOSED | BLOCKED
 ## Acceptance criteria (current)
 WBS-3: Kaggle notebook runs end-to-end, produces submission.csv, CV C-index reported.
 
-## Remediation (architecture review)
-- Metric corrected to equal domain weighting (0.5*C1 + 0.5*C2); inputs validated; missing/unexpected domain tests added.
+## Remediation (architecture review) - final
+- Metric corrected to equal domain weighting (0.5*C1 + 0.5*C2); inputs validated; missing/unexpected domain tests added; single-domain no longer silent.
 - Risk direction corrected: scikit-survival predict() used directly (higher = higher risk); negation removed.
 - Notebooks fail clearly if no valid survival model; regression surrogates labeled experimental.
-- Imputation/encoding moved inside CV folds; shared preprocessing module with tests.
+- Imputation/encoding moved inside CV folds (shared preprocessing module with tests); notebooks fit cat maps per fold.
 - Day-99 edge-case tests added.
-- Feature engineering parity tests added (synthetic).
-- Kaggle execution remains pending (WBS-9).
+- Feature parity static + synthetic tests added.
+- Kaggle execution remains pending (WBS-9). Engineering validation complete; type-1 generalization not validated.

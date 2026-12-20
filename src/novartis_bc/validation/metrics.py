@@ -1,11 +1,12 @@
 """Survival metrics: Harrell's C-index (concordance)."""
 from __future__ import annotations
 
-from typing import Sequence
-
 
 class MetricInputError(ValueError):
     pass
+
+
+OFFICIAL_STUDY_TYPES = {1, 2}
 
 
 def _validate_inputs(times, events, preds, strata=None):
@@ -14,14 +15,16 @@ def _validate_inputs(times, events, preds, strata=None):
         raise MetricInputError("times, events, and preds must have equal length")
     if strata is not None and len(strata) != n:
         raise MetricInputError("strata must have the same length as times")
-    # events must be 0/1
     for e in events:
         if e not in (0, 1, True, False):
             raise MetricInputError("events must be binary (0/1)")
-    # strata labels validation (when provided)
     if strata is not None:
         labels = set(strata)
-        # allow subset but require known study types if both expected; here just ensure non-empty
+        if not labels.issubset(OFFICIAL_STUDY_TYPES):
+            raise MetricInputError(
+                "unexpected study-type labels: %s (expected subset of %s)"
+                % (sorted(labels), sorted(OFFICIAL_STUDY_TYPES))
+            )
         if len(labels) == 0:
             raise MetricInputError("strata must not be empty")
 
@@ -68,18 +71,24 @@ def harrell_c_index(times, events, preds):
 
 
 def domain_stratified_c_index(times, events, preds, strata):
+    """Official competition score: 0.5*C(1)+0.5*C(2).
+
+    Requires both study types 1 and 2 to be present. Raises otherwise so a
+    single-domain result is never silently reported as the official score.
+    """
     _validate_inputs(times, events, preds, strata)
     labels = set(strata)
-    # Official formula requires both study types. If only one domain present,
-    # return that domain's C but clearly it is NOT the full competition score.
+    if labels != OFFICIAL_STUDY_TYPES:
+        raise MetricInputError(
+            "official domain-stratified score requires both study types 1 and 2; "
+            "got %s. Use type2_only_c_index for single-domain validation."
+            % sorted(labels)
+        )
     from collections import OrderedDict
 
     groups = OrderedDict()
     for t, e, p, s in zip(times, events, preds, strata):
         groups.setdefault(s, []).append((t, e, p))
-
-    if not groups:
-        return 0.5
 
     cs = []
     for g in groups.values():
@@ -88,8 +97,9 @@ def domain_stratified_c_index(times, events, preds, strata):
         ps = [x[2] for x in g]
         cs.append(harrell_c_index(ts, es, ps))
 
-    if len(groups) == 2:
-        # Official: 0.5*C1 + 0.5*C2
-        return 0.5 * cs[0] + 0.5 * cs[1]
-    # Single domain: return that domain's C (labelled type-2-only in callers)
-    return cs[0] if len(cs) == 1 else sum(cs) / len(cs)
+    return 0.5 * cs[0] + 0.5 * cs[1]
+
+
+def type2_only_c_index(times, events, preds):
+    """Explicitly labelled type-2-only validation (NOT the official score)."""
+    return harrell_c_index(times, events, preds)

@@ -77,13 +77,18 @@ def test_metric_unequal_lengths():
 
 
 def test_metric_missing_domain_single():
-    # only studytype 2 present -> returns type-2-only C, not full score
     times = [1, 2, 3, 4]
     events = [1, 1, 1, 1]
     preds = [4, 3, 2, 1]
     strata = [2, 2, 2, 2]
-    c = domain_stratified_c_index(times, events, preds, strata)
-    assert c == 1.0  # type-2-only, not full competition score
+    try:
+        domain_stratified_c_index(times, events, preds, strata)
+        assert False
+    except MetricInputError:
+        pass
+    # type-2-only explicitly
+    from novartis_bc.validation.metrics import type2_only_c_index
+    assert type2_only_c_index(times, events, preds) == 1.0
 
 
 def test_metric_no_comparable_pairs_domain():
@@ -95,11 +100,17 @@ def test_metric_no_comparable_pairs_domain():
 
 
 def test_metric_unequal_domain_sizes():
-    # different sample sizes per domain still equal weighting
     times = [1, 2, 3, 4, 5]
     events = [1, 1, 1, 1, 1]
     preds = [5, 4, 3, 2, 1]
     strata = [1, 1, 1, 2, 2]
     c = domain_stratified_c_index(times, events, preds, strata)
-    # stratum1 perfect (3 items), stratum2 perfect (2 items) -> 1.0
     assert c == 1.0
+
+
+def test_metric_unexpected_label():
+    try:
+        domain_stratified_c_index([1, 2], [1, 1], [1, 2], [1, 3])
+        assert False
+    except MetricInputError:
+        pass
