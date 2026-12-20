@@ -14,6 +14,7 @@ from __future__ import annotations
 import json
 import os
 import re
+import shutil
 import subprocess
 from dataclasses import dataclass, asdict
 from datetime import datetime, timezone
@@ -140,6 +141,14 @@ def package_notebook(
     notebook_out = output_dir / config.code_file
     prepare_notebook(template, notebook_out)
 
+    # Bundle shared source package so notebook can import it (no duplicated research logic).
+    src_pkg = root / "src" / "novartis_bc"
+    dst_pkg = output_dir / "novartis_bc"
+    if src_pkg.exists():
+        if dst_pkg.exists():
+            shutil.rmtree(dst_pkg)
+        shutil.copytree(src_pkg, dst_pkg, ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
+
     meta_path = create_kernel_metadata(
         output_dir=output_dir,
         title=config.title,
@@ -161,6 +170,7 @@ def package_notebook(
         "kernel_ref": meta["id"],
         "competition_sources": meta["competition_sources"],
         "internet_enabled": meta["enable_internet"],
+        "bundled_source": str(dst_pkg) if dst_pkg.exists() else None,
     }
 
 

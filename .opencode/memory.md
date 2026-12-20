@@ -18,13 +18,13 @@
 - Phase 0-8 research pipeline implemented and remediated through `3f32c2c`.
 - Final remediation: fold-contained cat maps in notebooks, metric hardening, feature parity/static tests. 60 tests passed at `3f32c2c`.
 - Kaggle integration added (reused IndianCoupleComedy proven pattern): generic `src/kaggle_client/client.py`, competition workflow `src/novartis_bc/kaggle_workflow.py`, CLI `scripts/kaggle_novartis.py`, docs, mocked tests.
+- Local-first execution added: shared `src/novartis_bc/pipeline.py` (source of truth), `scripts/run_local_experiment.py`, experiment records (git SHA/seed/folds/metrics/artifacts). Notebooks are thin wrappers importing shared pipeline; packaging bundles `src/novartis_bc`.
 
 ## Verification (this session)
-- Tests: `python -m pytest -q` -> 83 passed (includes kaggle client/workflow tests).
-- Kaggle auth verification executed: installed=true, authenticated=false, token_source=none (no credentials configured in environment). Not fabricated.
-- Competition access verification: NOT executed (blocked by missing auth). 
-- Notebook packaging/kernel identification verified locally: baseline/final packaged with correct kernel refs, competition source `novartis-breast-cancer-progression-prediction-challenge`, internet disabled, private.
-- Real notebook execution: NOT performed (no auth; also requires explicit run decision). No leaderboard submission.
+- Tests: `python -m pytest -q` -> 89 passed (includes kaggle client/workflow, notebook static, local pipeline smoke).
+- Kaggle auth verification executed (preflight): installed=true, authenticated=false, token_source=none. Competition access NOT verified (no auth). No kernel execution/submission.
+- Local experiment actually executed: `scripts/run_local_experiment.py --mode baseline --n-splits 5` on real data (`novartis-breastcancer/`). Cox PH selected; type-2-only CV C-index mean=0.5776 std=0.0250 (folds: 0.5841,0.6116,0.5455,0.5943,0.5525), 287 features, 30.9s, submission validated. HGB surrogate experimental mean=0.5558 (not selected). No leaderboard submission.
+- Notebook packaging/kernel identification verified locally; packaged kernel bundles `src/novartis_bc` (shared pipeline).
 
 ## Known Defects / Blockers
 - Kaggle credentials not configured in this environment; user must set `KAGGLE_API_TOKEN` or `~/.kaggle/kaggle.json`.
@@ -32,11 +32,11 @@
 
 ## Latest Session Handoff
 - Date: 2026-12-20
-- Changed: added `src/kaggle_client/*`, `src/novartis_bc/kaggle_workflow.py`, `scripts/kaggle_novartis.py`, tests, `docs/research/NOVARTIS_KAGGLE_INTEGRATION.md`; updated memory.
-- Verified: 83 pytest pass; Kaggle auth checked (not configured); packaging verified for both notebooks.
-- Not verified: competition access (no auth), kernel push/run/download (no auth), real Kaggle execution, leaderboard (intentionally not done).
-- Next concrete action: configure Kaggle credentials, run `verify-auth` and `verify-access`, then push baseline/final kernels and download artifacts; share CV/fold metrics. No submission without explicit approval.
-- Proposed vs completed / simulated vs real: all tests mocked; auth/packaging checks real local executions.
+- Changed: local-first execution (`src/novartis_bc/pipeline.py`, `scripts/run_local_experiment.py`, `tests/test_local_pipeline.py`); notebooks made thin wrappers over shared pipeline; packaging bundles shared source; tests/docs/memory updated.
+- Verified: 89 pytest pass; real local baseline experiment executed (see Verification). Kaggle auth preflight ran (not configured).
+- Not verified: Kaggle competition access/push/run/download (no credentials); real Kaggle execution; type-1 generalization.
+- Next concrete action: configure Kaggle credentials for optional cloud runs; run final-mode local experiment if desired (`--mode final`); compare models on CV; only submit with explicit approval.
+- Proposed vs completed / simulated vs real: local experiment real; Kaggle tests mocked; Kaggle auth real check.
 
 ## Inspection Index
 | Path | Purpose | Last inspected | Finding | Reread triggers |

@@ -19,34 +19,38 @@ def test_notebooks_valid_json():
         assert len(nb["cells"]) > 0
 
 
-def test_baseline_fold_contained_preprocessing():
-    src = _all_source(_load("kaggle_baseline.ipynb"))
-    # category maps fitted inside CV loop, not globally
-    assert "fit_cat_maps(X_raw.iloc[tr_idx]" in src or "fit_cat_maps(X_raw.iloc[tr]" in src
-    # no global fit before loop
-    assert "cat_maps = fit_cat_maps(X_raw, cat_cols)\nXtr_full" in src  # final only
-    # unseen -> -1
-    assert "fillna(-1)" in src
+def test_notebooks_use_shared_pipeline():
+    for name in ["kaggle_baseline.ipynb", "kaggle_final.ipynb"]:
+        src = _all_source(_load(name))
+        assert "from novartis_bc.pipeline import PipelineConfig, run_local_experiment" in src
+        assert "run_local_experiment(cfg)" in src
+        # no duplicated feature engineering logic
+        assert "def agg_numeric" not in src
+        assert "def make_features" not in src
+        assert "fit_cat_maps(" not in src
 
 
-def test_final_fold_contained_preprocessing():
-    src = _all_source(_load("kaggle_final.ipynb"))
-    assert src.count("fit_cat_maps(X_raw.iloc[tr]") >= 3  # cox/rsf/gbsa + exp
-    assert "fillna(-1)" in src
+def test_notebooks_do_not_submit():
+    for name in ["kaggle_baseline.ipynb", "kaggle_final.ipynb"]:
+        src = _all_source(_load(name)).lower()
+        assert "competitions submit" not in src
+        assert "kaggle competitions" not in src
 
 
-def test_metric_type2_only_labelled():
-    src = _all_source(_load("kaggle_final.ipynb"))
-    assert "type-2-only" in src
+def test_pipeline_has_fold_contained_preprocessing():
+    # the real logic lives in shared pipeline
+    from pathlib import Path
+    p = Path(__file__).resolve().parents[1] / "src" / "novartis_bc" / "pipeline.py"
+    src = p.read_text(encoding="utf-8")
+    assert "def prepare_fold" in src
+    assert "fit_category_maps(Xtr" in src
+    assert "fit_imputer(Xtr)" in src
+    assert "apply_imputer(Xva" in src
 
 
-def test_no_surrogate_fallback_in_baseline():
-    src = _all_source(_load("kaggle_baseline.ipynb"))
-    assert "raise RuntimeError" in src
-    assert "HistGradientBoostingRegressor" not in src
-
-
-def test_feature_groups_present():
-    src = _all_source(_load("kaggle_final.ipynb"))
-    for g in ["vs_", "ecog_", "ecg_", "qs1", "qs2", "prior_med_count", "prior_rad_count", "prior_sur_count"]:
-        assert g in src, g
+def test_pipeline_no_leakage_columns():
+    from pathlib import Path
+    p = Path(__file__).resolve().parents[1] / "src" / "novartis_bc" / "pipeline.py"
+    src = p.read_text(encoding="utf-8")
+    assert "UNVERIFIED" in src
+    assert "SAECOUNT" in src
