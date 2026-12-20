@@ -29,3 +29,4 @@ WBS-3: Kaggle notebook runs end-to-end, produces submission.csv, CV C-index repo
 - Day-99 edge-case tests added.
 - Feature parity static + synthetic tests added.
 - Kaggle execution remains pending (WBS-9). Engineering validation complete; type-1 generalization not validated.
+- Kaggle integration (generic client + Novartis workflow + CLI + mocked tests) added; auth/access verification requires configured credentials. No leaderboard submission.
