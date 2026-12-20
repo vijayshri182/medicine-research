@@ -4,10 +4,31 @@ from __future__ import annotations
 from typing import Sequence
 
 
-def harrell_c_index(times, events, preds):
+class MetricInputError(ValueError):
+    pass
+
+
+def _validate_inputs(times, events, preds, strata=None):
     n = len(times)
     if not (len(events) == n and len(preds) == n):
-        raise ValueError("times, events, preds must have equal length")
+        raise MetricInputError("times, events, and preds must have equal length")
+    if strata is not None and len(strata) != n:
+        raise MetricInputError("strata must have the same length as times")
+    # events must be 0/1
+    for e in events:
+        if e not in (0, 1, True, False):
+            raise MetricInputError("events must be binary (0/1)")
+    # strata labels validation (when provided)
+    if strata is not None:
+        labels = set(strata)
+        # allow subset but require known study types if both expected; here just ensure non-empty
+        if len(labels) == 0:
+            raise MetricInputError("strata must not be empty")
+
+
+def harrell_c_index(times, events, preds):
+    _validate_inputs(times, events, preds)
+    n = len(times)
     conc = 0.0
     ties = 0.0
     permissible = 0.0
@@ -47,11 +68,10 @@ def harrell_c_index(times, events, preds):
 
 
 def domain_stratified_c_index(times, events, preds, strata):
-    """Official domain-stratified Harrell's C-index.
-
-    Score = 0.5 * C(stratum 1) + 0.5 * C(stratum 2): each study type contributes
-    equally (per official Kaggle specification).
-    """
+    _validate_inputs(times, events, preds, strata)
+    labels = set(strata)
+    # Official formula requires both study types. If only one domain present,
+    # return that domain's C but clearly it is NOT the full competition score.
     from collections import OrderedDict
 
     groups = OrderedDict()
@@ -68,6 +88,8 @@ def domain_stratified_c_index(times, events, preds, strata):
         ps = [x[2] for x in g]
         cs.append(harrell_c_index(ts, es, ps))
 
-    if len(cs) == 2:
+    if len(groups) == 2:
+        # Official: 0.5*C1 + 0.5*C2
         return 0.5 * cs[0] + 0.5 * cs[1]
-    return sum(cs) / len(cs)
+    # Single domain: return that domain's C (labelled type-2-only in callers)
+    return cs[0] if len(cs) == 1 else sum(cs) / len(cs)
