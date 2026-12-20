@@ -28,6 +28,10 @@ def test_default_configs():
     assert COMPETITION_SLUG
 
 
+def test_competition_slug_is_official():
+    assert COMPETITION_SLUG == "novartis-breastcancer"
+
+
 def test_package_notebook_creates_metadata():
     with tempfile.TemporaryDirectory() as td:
         root = Path(td)

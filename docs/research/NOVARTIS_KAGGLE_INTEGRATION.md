@@ -85,7 +85,7 @@ python scripts/kaggle_novartis.py verify-access
 ```
 - `verify-cli` is credential-free: `installed=true` plus a version means the CLI probe succeeded; otherwise follow the install hint above.
 - `verify-auth` reports token source/username and never displays the token value. It still includes `installed` for compatibility, but use `verify-cli` as the authoritative CLI-installation check.
-- `verify-access` is a read-only competition check using `kaggle competitions files -c novartis-breast-cancer-progression-prediction-challenge`; it does not submit. `success=true` requires both CLI and accepted credentials/competition access.
+- `verify-access` is a read-only competition check using `kaggle competitions files -c novartis-breastcancer`; it does not submit. `success=true` requires both CLI and accepted credentials/competition access.
 
 Do not proceed to package/push if any check fails. During this remediation, no leaderboard submission is performed.
 

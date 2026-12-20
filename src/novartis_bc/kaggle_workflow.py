@@ -38,7 +38,7 @@ from kaggle_client.client import (
     check_kernel_status,
 )
 
-COMPETITION_SLUG = "novartis-breast-cancer-progression-prediction-challenge"
+COMPETITION_SLUG = "novartis-breastcancer"
 COMPETITION_NAME = "Novartis - Breast Cancer Progression Prediction"
 
 
