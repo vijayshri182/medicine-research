@@ -31,12 +31,13 @@
 - Kaggle execution/model validation pending (WBS-9). Type-1 generalization not validated.
 
 ## Latest Session Handoff
-- Date: 2026-12-20
-- Changed: local-first execution (`src/novartis_bc/pipeline.py`, `scripts/run_local_experiment.py`, `tests/test_local_pipeline.py`); notebooks made thin wrappers over shared pipeline; packaging bundles shared source; tests/docs/memory updated.
-- Verified: 89 pytest pass; real local baseline experiment executed (see Verification). Kaggle auth preflight ran (not configured).
-- Not verified: Kaggle competition access/push/run/download (no credentials); real Kaggle execution; type-1 generalization.
-- Next concrete action: configure Kaggle credentials for optional cloud runs; run final-mode local experiment if desired (`--mode final`); compare models on CV; only submit with explicit approval.
-- Proposed vs completed / simulated vs real: local experiment real; Kaggle tests mocked; Kaggle auth real check.
+- Date: 2026-12-21
+- Changed: Phase 9 V2 ablation (corrected). Fixed `src/novartis_bc/pipeline.py` CV to `GroupKFold` by `USUBJID` (patient-level separation) + seed param; added `scripts/run_phase9_ablation_v2.py`; wrote `docs/research/diseases/breast-cancer/novartis-progression/PHASE9_CLINICAL_SIGNAL_DISCOVERY.md` (V2).
+- Verified: 89 pytest pass. V2 baseline repro identical (two runs): type-2-only CV mean 0.5803 std 0.0087 (GroupKFold). Real ablation executed (JSON in `artifacts/local/phase9/`, gitignored).
+- Findings (honest): no strong reliable incremental signal beyond baseline raw under grouped CV; missingness-risk proxies (HISTGRAD/RECSTATUS/META/METALOC) show apparent lift but flagged as provenance/missingness risk. V1 StratifiedKFold results superseded.
+- Not verified: type-1, external validation, Kaggle, submission.
+- Next concrete action: provenance review for proxy/H-category columns; keep compact grouped-CV baseline; no model proliferation.
+- Proposed vs completed / simulated vs real: all reported V2 numbers from real local runs.
 
 ## Inspection Index
 | Path | Purpose | Last inspected | Finding | Reread triggers |

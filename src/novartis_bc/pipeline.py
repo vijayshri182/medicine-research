@@ -158,18 +158,18 @@ def prepare_full(X_raw: pd.DataFrame, X_test_raw: pd.DataFrame, cat_cols: List[s
     return Xtr, Xte
 
 
-def get_cv_splits(X_raw, y_event, groups, n_splits: int):
-    from sklearn.model_selection import StratifiedKFold, KFold
-    # GroupKFold not ideal here since groups==patients unique; use StratifiedKFold on event
-    n_splits = min(n_splits, max(2, int(min(np.sum(y_event == 1), np.sum(y_event == 0)))))
-    skf = StratifiedKFold(n_splits=n_splits, shuffle=True, random_state=42)
-    return list(skf.split(X_raw, y_event))
+def get_cv_splits(X_raw, y_event, groups, n_splits: int, seed: int = 42):
+    from sklearn.model_selection import GroupKFold
+    # Group by patient ID to prevent leakage. Each row is a patient, but use groups explicitly.
+    n_splits = min(n_splits, max(2, len(np.unique(groups))))
+    gkf = GroupKFold(n_splits=n_splits)
+    return list(gkf.split(X_raw, y_event, groups=groups))
 
 
 def run_cox_cv(bundle: Dict[str, Any], config: PipelineConfig) -> Dict[str, Any]:
     from lifelines import CoxPHFitter
     X_raw, y_time, y_event, groups, cat_cols = bundle["X_raw"], bundle["y_time"], bundle["y_event"], bundle["groups"], bundle["cat_cols"]
-    splits = get_cv_splits(X_raw, y_event, groups, config.n_splits)
+    splits = get_cv_splits(X_raw, y_event, groups, config.n_splits, seed=config.seed)
     oof = np.zeros(len(X_raw))
     fold_scores = []
     for tr, va in splits:
@@ -204,7 +204,7 @@ def run_cox_cv(bundle: Dict[str, Any], config: PipelineConfig) -> Dict[str, Any]
 def run_gb_cv(bundle: Dict[str, Any], config: PipelineConfig) -> Dict[str, Any]:
     from sklearn.ensemble import HistGradientBoostingRegressor
     X_raw, y_time, y_event, groups, cat_cols = bundle["X_raw"], bundle["y_time"], bundle["y_event"], bundle["groups"], bundle["cat_cols"]
-    splits = get_cv_splits(X_raw, y_event, groups, config.n_splits)
+    splits = get_cv_splits(X_raw, y_event, groups, config.n_splits, seed=config.seed)
     oof = np.zeros(len(X_raw))
     fold_scores = []
     # censoring-unaware surrogate: higher target = longer survival proxy; negate for risk
