@@ -116,9 +116,19 @@ def test_notebook_has_required_runtime_diagnostics():
         "model_config",
         "input_files_sample",
         "python_version",
+        "lifelines_version",
+        "EXPECTED_LIFELINES_VERSION",
+        "dependency_install",
         "DATA_ROOT",
     ]:
         assert token in src, token
+
+
+def test_lifelines_version_pinned_to_local_validated_version():
+    from novartis_bc.kaggle_workflow import LIFELINES_VERSION
+    import lifelines
+    assert LIFELINES_VERSION == "0.30.3"
+    assert lifelines.__version__ == LIFELINES_VERSION
 
 
 def test_packaged_final_notebook_is_self_contained_and_hash_matches(tmp_path):
