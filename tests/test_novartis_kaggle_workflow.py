@@ -14,6 +14,7 @@ from novartis_bc.kaggle_workflow import (
     parse_metrics_from_log,
     save_experiment_record,
     verify_auth,
+    verify_cli_install,
     verify_competition_access,
 )
 
@@ -42,6 +43,22 @@ def test_package_notebook_creates_metadata():
         assert meta["competition_sources"] == [COMPETITION_SLUG]
         assert meta["enable_internet"] is False
         assert meta["is_private"] is True
+
+
+def test_verify_cli_install_mocked():
+    with patch("novartis_bc.kaggle_workflow.check_kaggle_installed", return_value=True), \
+         patch("novartis_bc.kaggle_workflow.get_kaggle_version", return_value="kaggle 1.8.0"):
+        r = verify_cli_install(Path("."))
+        assert r["installed"] is True
+        assert r["version"] == "kaggle 1.8.0"
+        assert r["install_hint"] is None
+
+    with patch("novartis_bc.kaggle_workflow.check_kaggle_installed", return_value=False), \
+         patch("novartis_bc.kaggle_workflow.get_kaggle_version", return_value=None):
+        r = verify_cli_install(Path("."))
+        assert r["installed"] is False
+        assert r["version"] is None
+        assert "kaggle>=1.8.0" in r["install_hint"]
 
 
 def test_verify_auth_mocked():

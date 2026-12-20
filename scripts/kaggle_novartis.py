@@ -4,6 +4,7 @@ This script supports research execution (kernel push/run/download). It does NOT
 submit to the competition leaderboard and blocks submission commands.
 
 Usage examples:
+  python scripts/kaggle_novartis.py verify-cli
   python scripts/kaggle_novartis.py verify-auth
   python scripts/kaggle_novartis.py verify-access
   python scripts/kaggle_novartis.py package --notebook baseline
@@ -33,6 +34,7 @@ from novartis_bc.kaggle_workflow import (  # noqa: E402
     push_kernel,
     save_experiment_record,
     verify_auth,
+    verify_cli_install,
     verify_competition_access,
     wait_for_kernel,
 )
@@ -43,6 +45,11 @@ def _cfg(name: str):
     if name not in configs:
         raise SystemExit(f"Unknown notebook config: {name}. Choose from {list(configs)}")
     return configs[name]
+
+
+def cmd_verify_cli(args):
+    r = verify_cli_install(ROOT)
+    print(json.dumps(r, indent=2))
 
 
 def cmd_verify_auth(args):
@@ -108,6 +115,7 @@ def main():
     p = argparse.ArgumentParser(description="Novartis Kaggle research workflow (no leaderboard submission)")
     sub = p.add_subparsers(dest="cmd", required=True)
 
+    sub.add_parser("verify-cli")
     sub.add_parser("verify-auth")
 
     va = sub.add_parser("verify-access")
@@ -139,6 +147,7 @@ def main():
 
     args = p.parse_args()
     cmds = {
+        "verify-cli": cmd_verify_cli,
         "verify-auth": cmd_verify_auth,
         "verify-access": cmd_verify_access,
         "package": cmd_package,

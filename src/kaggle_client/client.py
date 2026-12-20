@@ -153,14 +153,28 @@ def _kaggle_cli_cmd() -> List[str]:
 
 
 def check_kaggle_installed() -> bool:
-    for cmd in ([KAGGLE_CLI or "kaggle", "--version"], [sys.executable, "-m", "kaggle", "--version"]):
+    """Return True only when a Kaggle CLI probe actually succeeds.
+
+    A failed probe (for example ``No module named kaggle`` on stderr, or
+    ``'kaggle' is not recognized`` on Windows) must NOT count as an
+    installation. The previous implementation matched the literal word
+    "kaggle" anywhere in stdout+stderr, producing false positives when the
+    CLI was missing. Success requires exit code 0 and a version line
+    containing "kaggle" on stdout.
+    """
+    for cmd in (
+        [KAGGLE_CLI or "kaggle", "--version"],
+        [sys.executable, "-m", "kaggle", "--version"],
+    ):
         try:
             result = subprocess.run(cmd, capture_output=True, text=True, timeout=10)
-            output = (result.stdout + result.stderr).lower()
-            if "kaggle" in output:
-                return True
         except (FileNotFoundError, subprocess.TimeoutExpired):
-            pass
+            continue
+        if result.returncode != 0:
+            continue
+        stdout = (result.stdout or "").strip()
+        if re.search(r"\bkaggle\b", stdout, flags=re.IGNORECASE):
+            return True
     return False
 
 
@@ -169,14 +183,20 @@ def check_kaggle_auth(project_root: Optional[Path] = None) -> bool:
 
 
 def get_kaggle_version() -> Optional[str]:
-    for cmd in ([KAGGLE_CLI or "kaggle", "--version"], [sys.executable, "-m", "kaggle", "--version"]):
+    """Return the installed CLI version string, or None if no CLI runs."""
+    for cmd in (
+        [KAGGLE_CLI or "kaggle", "--version"],
+        [sys.executable, "-m", "kaggle", "--version"],
+    ):
         try:
             result = subprocess.run(cmd, capture_output=True, text=True, timeout=10)
-            output = (result.stdout.strip() or result.stderr.strip())
-            if output and "kaggle" in output.lower():
-                return output.split("\n")[0]
         except Exception:
-            pass
+            continue
+        if result.returncode != 0:
+            continue
+        stdout = (result.stdout or "").strip()
+        if stdout and re.search(r"\bkaggle\b", stdout, flags=re.IGNORECASE):
+            return stdout.splitlines()[0].strip()
     return None
 
 

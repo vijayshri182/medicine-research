@@ -27,6 +27,7 @@ from kaggle_client.client import (
     create_kernel_metadata,
     discover_kaggle_username,
     get_kernel_output,
+    get_kaggle_version,
     get_token_source,
     poll_kernel_status,
     prepare_notebook,
@@ -85,6 +86,20 @@ def get_git_sha(repo_root: Path) -> str:
     except Exception:
         pass
     return "unknown"
+
+
+def verify_cli_install(project_root: Optional[Path] = None) -> Dict[str, Any]:
+    """Credential-free, standalone check that the Kaggle CLI is installed.
+
+    Kept separate from authentication and competition-access checks so a
+    missing CLI is never conflated with missing credentials.
+    """
+    installed = check_kaggle_installed()
+    return {
+        "installed": installed,
+        "version": get_kaggle_version() if installed else None,
+        "install_hint": None if installed else 'pip install "kaggle>=1.8.0"',
+    }
 
 
 def verify_auth(project_root: Optional[Path] = None) -> Dict[str, Any]:

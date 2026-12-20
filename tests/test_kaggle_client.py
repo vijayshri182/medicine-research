@@ -1,4 +1,5 @@
 import json
+import subprocess
 import tempfile
 from pathlib import Path
 from unittest.mock import patch
@@ -9,10 +10,12 @@ from kaggle_client.client import (
     KaggleSubmissionBlockedError,
     _load_dotenv,
     assert_not_competition_submission,
+    check_kaggle_installed,
     check_kernel_status,
     create_kernel_metadata,
     discover_kaggle_username,
     get_kernel_output,
+    get_kaggle_version,
     load_kaggle_token,
     redact_credentials,
     run_kaggle_command,
@@ -97,6 +100,51 @@ def test_run_kaggle_command_success(monkeypatch):
     r = run_kaggle_command(["kernels", "list"])
     assert r["success"] is True
     assert r["stdout"] == "ok"
+
+
+def test_check_kaggle_installed_rejects_missing_module_error(monkeypatch):
+    """A failed probe containing the word 'kaggle' must not count as installed."""
+    monkeypatch.setattr("kaggle_client.client.KAGGLE_CLI", None)
+
+    def fake_run(cmd, **kwargs):
+        return subprocess.CompletedProcess(
+            cmd,
+            1,
+            "",
+            "Traceback ...\nModuleNotFoundError: No module named 'kaggle'\n",
+        )
+
+    monkeypatch.setattr("kaggle_client.client.subprocess.run", fake_run)
+    assert check_kaggle_installed() is False
+    assert get_kaggle_version() is None
+
+
+def test_check_kaggle_installed_accepts_successful_version_probe(monkeypatch):
+    monkeypatch.setattr("kaggle_client.client.KAGGLE_CLI", None)
+
+    def fake_run(cmd, **kwargs):
+        return subprocess.CompletedProcess(cmd, 0, "kaggle 1.8.0\n", "")
+
+    monkeypatch.setattr("kaggle_client.client.subprocess.run", fake_run)
+    assert check_kaggle_installed() is True
+    assert get_kaggle_version() == "kaggle 1.8.0"
+
+
+def test_check_kaggle_installed_falls_back_to_python_module(monkeypatch):
+    monkeypatch.setattr("kaggle_client.client.KAGGLE_CLI", None)
+    calls = []
+
+    def fake_run(cmd, **kwargs):
+        calls.append(cmd)
+        if cmd[0] == "kaggle":
+            raise FileNotFoundError("kaggle is not on PATH")
+        return subprocess.CompletedProcess(cmd, 0, "kaggle 1.8.1\n", "")
+
+    monkeypatch.setattr("kaggle_client.client.subprocess.run", fake_run)
+    assert check_kaggle_installed() is True
+    assert len(calls) == 2
+    assert calls[0] == ["kaggle", "--version"]
+    assert calls[1][1:3] == ["-m", "kaggle"]
 
 
 def test_create_kernel_metadata():
