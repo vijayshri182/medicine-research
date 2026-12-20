@@ -80,3 +80,28 @@ node_modules/
 !CHANGELOG.md
 !research/**
 !templates/**
+
+# Competition data (Kaggle) — never commit
+novartis-breastcancer/
+data/
+datasets/
+
+# Generated artifacts / models / submissions — never commit patient-level or derived outputs
+artifacts/
+models/
+submissions/
+*.parquet
+*.pkl
+*.pickle
+*.joblib
+*.csv.gz
+*.feather
+# Allow source CSV registries but ignore generated CSV outputs at repo root/module
+# (research registries are explicitly allowed above)
+*.npy
+*.npz
+
+# Generated submission files (competition) — never commit
+submission.csv
+submission_*.csv
+oof_*.csv

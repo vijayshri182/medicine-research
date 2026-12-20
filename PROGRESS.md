@@ -1,9 +1,9 @@
 # PROGRESS.md
 
 ## Latest Checkpoint
-- **Date:** 2026-10-28
-- **Phase:** Phase 0 — Mission alignment (WP-01C)
-- **Status:** Mission updated to AI-assisted patient-benefit focus (Discovery + Translation). Dual tracks, patient-benefit framework, AI/hypothesis boundaries added. Preserving T2D scope and WP-02 roadmap. Pending commit/push.
+- **Date:** 2026-12-20
+- **Phase:** Phase 2 — Novartis Breast Cancer progression prediction module (data audit)
+- **Status:** Phase 0 assessment complete; Phase 1 scaffolding and data protection complete; Phase 2 data-audit pipeline implemented and run on train/test; 26 automated tests pass. Next: Phase 3 survival baseline model.
 
 ## Completed Work
 - [x] Created repository directory structure (`research/`, `research/diseases/type-2-diabetes/`, `templates/`)

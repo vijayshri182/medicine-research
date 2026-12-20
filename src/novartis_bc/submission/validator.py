@@ -1,0 +1,47 @@
+"""Submission file validation."""
+from __future__ import annotations
+
+import csv
+import math
+import os
+from typing import List
+
+
+REQUIRED_COLUMNS = ["USUBJID", "prediction"]
+
+
+def validate_submission(path: str, expected_ids: List[str]) -> dict:
+    if not os.path.exists(path):
+        raise FileNotFoundError(path)
+    with open(path, newline="", encoding="utf-8-sig") as fh:
+        reader = csv.DictReader(fh)
+        if reader.fieldnames != REQUIRED_COLUMNS:
+            raise ValueError(f"expected columns {REQUIRED_COLUMNS}, got {reader.fieldnames}")
+        rows = list(reader)
+    if len(rows) != len(expected_ids):
+        raise ValueError(f"row count {len(rows)} != expected {len(expected_ids)}")
+    ids = [r["USUBJID"] for r in rows]
+    if ids != list(expected_ids):
+        # allow set equality but report ordering issue
+        if set(ids) != set(expected_ids):
+            raise ValueError("submission IDs do not match expected test IDs")
+    preds = []
+    for r in rows:
+        try:
+            v = float(r["prediction"])
+        except (ValueError, TypeError):
+            raise ValueError(f"non-numeric prediction for {r['USUBJID']}")
+        if not math.isfinite(v):
+            raise ValueError(f"non-finite prediction for {r['USUBJID']}")
+        preds.append(v)
+    return {"n_rows": len(rows), "finite": True, "ids_match": ids == list(expected_ids)}
+
+
+def write_submission(path: str, ids: List[str], preds: List[float]) -> None:
+    if len(ids) != len(preds):
+        raise ValueError("ids and preds length mismatch")
+    with open(path, "w", newline="", encoding="utf-8") as fh:
+        w = csv.writer(fh)
+        w.writerow(REQUIRED_COLUMNS)
+        for i, p in zip(ids, preds):
+            w.writerow([i, p])

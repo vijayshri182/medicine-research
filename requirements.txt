@@ -1,0 +1,27 @@
+# Medicine Research — Novartis Breast Cancer progression prediction
+# Target runtime: Kaggle Notebook (internet disabled). Versions should match the
+# Kaggle base image; pin exactly when freezing a submission notebook.
+# Local development uses a subset (stdlib + pytest); ML deps are optional locally.
+
+# Core data
+pandas>=2.0
+numpy>=1.26
+
+# ML / survival
+scikit-learn>=1.4
+scikit-survival>=0.22
+lifelines>=0.28
+xgboost>=2.0
+catboost>=1.2
+lightgbm>=4.3
+
+# Interpretability
+shap>=0.45
+
+# Utilities
+pyyaml>=6.0
+pydantic>=2.0
+
+# Dev / test
+pytest>=8.0
+ruff>=0.5
