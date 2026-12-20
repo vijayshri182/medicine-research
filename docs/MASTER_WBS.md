@@ -27,6 +27,7 @@ NOT STARTED | READY | IN PROGRESS | REVIEW | REWORK | CLOSED | BLOCKED
 | WBS-17 | Phase 15 pruned challenger validation | CLOSED | Reproducible, better across penalizers; best type-2-only challenger |
 | WBS-18 | Phase 16 competition-ready local challenger | CLOSED | Local submission artifact validated; no Kaggle/submission |
 | WBS-19 | Phase 17 type-1 domain-shift descriptive audit | CLOSED | No type-1 validation; descriptive only |
+| WBS-20 | Phase 18 final scientific validation & release readiness | CLOSED | Frozen 140-feature candidate; internally validated; local submission-ready; no Kaggle |
 
 ## Current approved baseline (primary validated, local, real)
 - Model: CoxPHFitter (penalizer=2.0, l1_ratio=0.0), fold-contained preprocessing.

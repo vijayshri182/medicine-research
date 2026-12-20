@@ -32,8 +32,8 @@
 
 ## Latest Session Handoff
 - Date: 2026-12-21
-- Changed: Phase 10.1 discrepancy investigation closed; Phase 11 primary baseline and Phase 12 longitudinal ablation executed. Found root causes: (1) Phase 9 report fold list was a transcription error; authoritative JSON (`artifacts/local/phase9/phase9_ablation_v2_results.json`) is correct and reproducible. (2) dtype drift in engineered bundle caused fake comparison difference; fixed with `_normalize_dtypes()` in `src/novartis_bc/pipeline.py`. Updated Phase 9/10 reports, MASTER_WBS, memory, and added dtype-normalization test.
-- Verified: `python -m pytest -q` -> 95 passed after Phase 10.1/11/12; 96 after Phase 13; 97 after Phase 14; 98 after Phase 15; 99 after Phase 16/17. Baseline raw (audit mode, 287, GroupKFold USUBJID, seed=42, CoxPH penalizer=2.0) reproduced twice identically: folds [0.583963,0.583622,0.566902,0.574668,0.592247], mean 0.580281, std 0.008699. GroupKFold splits confirmed deterministic.
+- Changed: Phase 18 final scientific validation/freeze/release readiness executed after Phase 10.1-17. Found root causes: (1) Phase 9 report fold list was a transcription error; authoritative JSON (`artifacts/local/phase9/phase9_ablation_v2_results.json`) is correct and reproducible. (2) dtype drift in engineered bundle caused fake comparison difference; fixed with `_normalize_dtypes()` in `src/novartis_bc/pipeline.py`. Updated Phase 9/10 reports, MASTER_WBS, memory, and added dtype-normalization test.
+- Verified: `python -m pytest -q` -> 95 passed after Phase 10.1/11/12; 96 after Phase 13; 97 after Phase 14; 98 after Phase 15; 99 after Phase 16/17; 101 after Phase 18. Baseline raw (audit mode, 287, GroupKFold USUBJID, seed=42, CoxPH penalizer=2.0) reproduced twice identically: folds [0.583963,0.583622,0.566902,0.574668,0.592247], mean 0.580281, std 0.008699. GroupKFold splits confirmed deterministic.
 - Findings (honest): No pipeline/model discrepancy; documentation transcription error + dtype-drift encoding artifact. Primary exclusion guard remains enforced.
 - Not verified: type-1, external validation, Kaggle, submission.
 - Phase 11 executed: primary validated baseline (proxies excluded) mean 0.547869 std 0.017770 folds [0.564237,0.574037,0.533805,0.530238,0.537026] n=276; reproducible twice; artifact `artifacts/local/phase11/primary_baseline_results.json` (gitignored).
@@ -43,7 +43,9 @@
 - Phase 15 executed: pruned challenger reproducible, paired diff +0.0294 (5/5 folds better), better across penalizers; promoted as best reproducible type-2-only challenger (0.577255 ± 0.024290, n=140).
 - Phase 16 executed: competition-ready local runner added (`scripts/run_pruned_challenger.py`, config flag `prune_uncertain_categories`); real CV matched Phase 15; local submission artifact validated (6 rows, finite, ids match). No Kaggle/submission.
 - Phase 17 executed: descriptive type-1/domain-shift audit on visible test (3 type1/3 type2); missingness signals for MENOSTAT/STAGE* but n=3/domain; no type-1 validation possible; artifact `artifacts/local/phase17/domain_shift_descriptive.json`.
-- Next concrete action: Phase 18 blocked by external auth/approval (Kaggle environment verification/optional execution). No submission without explicit approval. No further local algorithm proliferation justified.
+- Phase 18 executed: independently reproduced frozen 140-feature pruned challenger exactly (mean 0.577255 std 0.024290; folds [0.564749,0.610803,0.562207,0.547578,0.600939]); froze exact feature list (`PHASE18_FROZEN_CANDIDATE_FEATURES.json`); nested assessment selected pruned_140 in 5/5 outer folds; selection bias from earlier pruning decision remains; local submission artifact validated against actual test data; no Kaggle/submission. Report: `PHASE18_FINAL_SCIENTIFIC_VALIDATION.md`.
+- Candidate classification: internally validated / competition-ready candidate (local artifact only). Not externally validated; type-1 not validated.
+- Next concrete action: Phase 19 blocked by external auth/approval (Kaggle environment verification/optional execution). No submission without explicit approval. No further local algorithm proliferation justified.
 - Proposed vs completed / simulated vs real: all reported numbers from real local runs.
 
 ## Inspection Index
