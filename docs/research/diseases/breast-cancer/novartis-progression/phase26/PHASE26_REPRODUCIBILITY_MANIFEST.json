@@ -1,0 +1,12 @@
+{
+  "phase": "Phase 26",
+  "start_commit": "d4725b3",
+  "commands": [
+    "python scripts/run_phase25_calibration_uncertainty.py",
+    "python scripts/run_phase26_uncertainty.py"
+  ],
+  "outputs": ["artifacts/local/phase26/phase26_uncertainty.json"],
+  "bootstrap": {"type": "OOF paired patient bootstrap", "n_requested": 500, "seed": 42, "conditional_fixed_predictions": true},
+  "environment": {"python": "3.14.3", "lifelines": "0.30.3", "scikit-learn": "1.10.0", "numpy": "2.5.5", "pandas": "2.3.3", "scipy": "1.18.1", "scikit-survival": "not installed"},
+  "notes": ["No model changes", "No Kaggle submission", "No package installs"]
+}
