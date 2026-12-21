@@ -1,0 +1,21 @@
+{
+  "phase": "Phase 24",
+  "command": "python scripts/run_phase24_fold_evaluation.py",
+  "data_root": "novartis-breastcancer",
+  "packages": {
+    "lifelines": "0.30.3",
+    "scikit-learn": "1.10.0",
+    "numpy": "2.5.5",
+    "pandas": "2.3.3",
+    "scipy": "1.18.1",
+    "scikit-survival": "not installed"
+  },
+  "outputs": {
+    "fold_eval_json": "artifacts/local/phase24/phase24_fold_eval.json"
+  },
+  "notes": [
+    "No Kaggle submission.",
+    "No package installs/upgrades performed.",
+    "Phase 19.4 frozen baseline unchanged."
+  ]
+}

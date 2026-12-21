@@ -25,31 +25,47 @@ class BrierResult:
     reason: str | None = None
 
 
-def _km_survival(times: np.ndarray, events: np.ndarray, eval_times: np.ndarray) -> np.ndarray:
-    """KM survival estimate P(T > t) for event indicator (1=event)."""
+def _km_survival(times: np.ndarray, events: np.ndarray, eval_times: np.ndarray, *, left_limit: bool = False) -> np.ndarray:
+    """KM survival estimate.
+
+    left_limit=False: S(t)=P(T>t) (right-continuous, after mass at t).
+    left_limit=True:  S(t-)=P(T>=t) just before t (uses previous step), i.e. G(t-) for IPCW event weights.
+    """
     order = np.argsort(times)
     t = times[order]
     e = events[order].astype(float)
     uniq = np.unique(t)
     surv = 1.0
     n = len(t)
-    out = {}
+    surv_after = {}
+    surv_before = {}
     for ut in uniq:
         d = float(((t == ut) & (e == 1)).sum())
         c = float(((t == ut) & (e == 0)).sum())
         n_at_risk = n
+        surv_before[float(ut)] = surv
         if n_at_risk > 0:
             surv = surv * (1.0 - d / n_at_risk)
-        n -= (d + c)
-        out[float(ut)] = surv
-    # step function: S(t) = value at last ut <= t
+        n -= int(d + c)
+        surv_after[float(ut)] = surv
     res = np.ones(len(eval_times), dtype=float)
-    keys = np.array(sorted(out.keys()), dtype=float)
-    vals = np.array([out[k] for k in keys], dtype=float)
+    keys = np.array(sorted(surv_after.keys()), dtype=float)
+    vals_after = np.array([surv_after[k] for k in keys], dtype=float)
+    vals_before = np.array([surv_before[k] for k in keys], dtype=float)
     for i, et in enumerate(eval_times):
-        idx = np.searchsorted(keys, et, side="right") - 1
-        if idx >= 0:
-            res[i] = vals[idx]
+        if left_limit:
+            # last key strictly < et gives after-value; if equal to key, use before-value for that key
+            idx_eq = np.searchsorted(keys, et, side="left")
+            if idx_eq < len(keys) and keys[idx_eq] == et:
+                res[i] = vals_before[idx_eq]
+            else:
+                idx = idx_eq - 1
+                if idx >= 0:
+                    res[i] = vals_after[idx]
+        else:
+            idx = np.searchsorted(keys, et, side="right") - 1
+            if idx >= 0:
+                res[i] = vals_after[idx]
     return np.clip(res, 1e-9, 1.0)
 
 
@@ -83,18 +99,17 @@ def ipcw_brier_score(
 
     # Censoring KM fit on training fold: event indicator is "censored" (1-event)
     cens_event = 1 - te
-    # Need G(t_i) for events before horizon and G(horizon) for those beyond horizon
-    eval_points = np.concatenate([et, np.array([horizon])])
-    g_vals = _km_survival(tt, cens_event, eval_points)
-    g_at_times = np.clip(g_vals[: len(et)], 1e-6, 1.0)
-    g_at_h = float(np.clip(g_vals[-1], 1e-6, 1.0))
+    # Graf/Gerds IPCW Brier: event weight uses G(T_i-) (censoring survival just before event time),
+    # at-risk-beyond-horizon weight uses G(horizon)=P(C>horizon).
+    g_at_times_left = np.clip(_km_survival(tt, cens_event, et, left_limit=True), 1e-6, 1.0)
+    g_at_h = float(np.clip(_km_survival(tt, cens_event, np.array([horizon]), left_limit=False)[0], 1e-6, 1.0))
 
     # IPCW weights
     weights = np.zeros(n, dtype=float)
     y = np.zeros(n, dtype=float)  # observed status at horizon: 1 if event before horizon
-    # Case 1: event before or at horizon -> contributes (1 - S(h))^2 / G(T_i)
+    # Case 1: event before or at horizon -> contributes (0 - S(h))^2 / G(T_i-)
     mask_event = (ee == 1) & (et <= horizon)
-    weights[mask_event] = 1.0 / g_at_times[mask_event]
+    weights[mask_event] = 1.0 / g_at_times_left[mask_event]
     y[mask_event] = 1.0  # event occurred
     # Case 2: observed beyond horizon -> contributes (0 - S(h)? ) actually Brier: (I(T>h) - S(h))^2
     mask_beyond = et > horizon
