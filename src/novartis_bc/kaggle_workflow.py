@@ -46,6 +46,7 @@ COMPETITION_SLUG = "novartis-breastcancer"
 COMPETITION_NAME = "Novartis - Breast Cancer Progression Prediction"
 # Pinned to the exact version used for Phase 18/19 local frozen validation in this repo.
 LIFELINES_VERSION = "0.30.3"
+LIFELINES_DEPS_DATASET = "indiancouple/novartis-bc-lifelines-deps"
 
 
 @dataclass
@@ -268,32 +269,44 @@ def render_self_contained_final_notebook(project_root: Optional[Path] = None) ->
         "if str(work) not in sys.path:\n",
         "    sys.path.insert(0, str(work))\n",
         "\n",
-        "# Offline dependency install from attached kernel source (Kaggle Dependency Manager / prepared wheel source).\n",
-        "dep_install = {'attempted': False, 'source': None, 'success': False}\n",
+        "# Offline dependency install from attached dataset/kernel source (no internet).\n",
+        "dep_install = {'attempted': False, 'source': None, 'success': False, 'detail': None}\n",
+        "def _pip_install_offline(find_links, pkg_spec):\n",
+        "    import subprocess\n",
+        "    cmd = [sys.executable, '-m', 'pip', 'install', '--no-index', '--find-links', str(find_links), pkg_spec]\n",
+        "    r = subprocess.run(cmd, capture_output=True, text=True)\n",
+        "    return r.returncode == 0, (r.stdout or '')[-500:], (r.stderr or '')[-500:]\n",
         "try:\n",
         "    import lifelines as _lf_pre\n",
         "    dep_install['success'] = True\n",
         "    dep_install['source'] = 'preinstalled'\n",
         "except Exception:\n",
-        "    dep_candidates = []\n",
         "    in_root = Path('/kaggle/input')\n",
+        "    candidates = []\n",
         "    if in_root.exists():\n",
-        "        for p in sorted(in_root.rglob('install_requirements.sh')):\n",
-        "            dep_candidates.append(p)\n",
+        "        # Preferred: explicit dataset mount containing lifelines wheel\n",
         "        for p in sorted(in_root.rglob('lifelines*.whl')):\n",
-        "            dep_candidates.append(p)\n",
-        "    for cand in dep_candidates:\n",
+        "            candidates.append(('wheel_dir', p.parent))\n",
+        "        for p in sorted(in_root.rglob('install_requirements.sh')):\n",
+        "            candidates.append(('install_script', p))\n",
+        "    seen = set()\n",
+        "    for kind, cand in candidates:\n",
+        "        key = str(cand)\n",
+        "        if key in seen:\n",
+        "            continue\n",
+        "        seen.add(key)\n",
         "        dep_install['attempted'] = True\n",
-        "        dep_install['source'] = str(cand)\n",
-        "        if cand.name == 'install_requirements.sh':\n",
-        "            import subprocess\n",
-        "            r = subprocess.run(['bash', str(cand)], capture_output=True, text=True)\n",
-        "            if r.returncode == 0:\n",
+        "        dep_install['source'] = key\n",
+        "        if kind == 'wheel_dir':\n",
+        "            ok, out, err = _pip_install_offline(cand, f'lifelines=={EXPECTED_LIFELINES_VERSION}')\n",
+        "            dep_install['detail'] = {'stdout_tail': out, 'stderr_tail': err}\n",
+        "            if ok:\n",
         "                dep_install['success'] = True\n",
         "                break\n",
-        "        elif cand.suffix == '.whl':\n",
+        "        elif kind == 'install_script':\n",
         "            import subprocess\n",
-        "            r = subprocess.run([sys.executable, '-m', 'pip', 'install', '--no-index', '--find-links', str(cand.parent), f'lifelines=={EXPECTED_LIFELINES_VERSION}'], capture_output=True, text=True)\n",
+        "            r = subprocess.run(['bash', str(cand)], capture_output=True, text=True)\n",
+        "            dep_install['detail'] = {'stdout_tail': (r.stdout or '')[-500:], 'stderr_tail': (r.stderr or '')[-500:]}\n",
         "            if r.returncode == 0:\n",
         "                dep_install['success'] = True\n",
         "                break\n",
@@ -484,6 +497,7 @@ def package_notebook(
     if not valid or not valid_pkg:
         return {"success": False, "error": "Copied frozen feature JSON must have n_features==140 and a feature_names list of 140 strings"}
 
+    dataset_sources = [LIFELINES_DEPS_DATASET] if config.name == "final" else []
     meta_path = create_kernel_metadata(
         output_dir=output_dir,
         title=config.title,
@@ -493,6 +507,7 @@ def package_notebook(
         enable_gpu=False,
         enable_internet=False,
         is_private=True,
+        dataset_sources=dataset_sources,
         competition_sources=[COMPETITION_SLUG],
     )
 
@@ -504,6 +519,7 @@ def package_notebook(
         "metadata_path": str(meta_path),
         "kernel_ref": meta["id"],
         "competition_sources": meta["competition_sources"],
+        "dataset_sources": meta.get("dataset_sources", []),
         "internet_enabled": meta["enable_internet"],
         "bundled_source": str(dst_pkg),
         "frozen_features_path": str(frozen_out),

@@ -131,6 +131,21 @@ def test_lifelines_version_pinned_to_local_validated_version():
     assert lifelines.__version__ == LIFELINES_VERSION
 
 
+def test_final_package_includes_offline_lifelines_dataset_and_install_logic(tmp_path):
+    cfg = NotebookConfig(name="final", notebook_path="notebooks/kaggle_final.ipynb", kernel_slug="novartis-bc-final", title="T")
+    result = package_notebook(cfg, "user1", project_root=ROOT, output_dir=tmp_path)
+    assert result["success"] is True
+    assert "indiancouple/novartis-bc-lifelines-deps" in result["dataset_sources"]
+    meta = json.loads((tmp_path / "kernel-metadata.json").read_text(encoding="utf-8"))
+    assert "indiancouple/novartis-bc-lifelines-deps" in meta["dataset_sources"]
+    assert meta["enable_internet"] is False
+    src = _final_notebook_source(json.loads((tmp_path / "notebook.ipynb").read_text(encoding="utf-8")))
+    assert "lifelines*.whl" in src
+    assert "--no-index" in src
+    assert "find-links" in src
+    assert "lifelines=={EXPECTED_LIFELINES_VERSION}" in src or "EXPECTED_LIFELINES_VERSION" in src
+
+
 def test_packaged_final_notebook_is_self_contained_and_hash_matches(tmp_path):
     cfg = NotebookConfig(name="final", notebook_path="notebooks/kaggle_final.ipynb", kernel_slug="novartis-bc-final", title="T")
     result = package_notebook(cfg, "user1", project_root=ROOT, output_dir=tmp_path)
