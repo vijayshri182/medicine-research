@@ -1,0 +1,34 @@
+{
+  "phase": "Phase 21",
+  "git_sha": "cd748e14038bf945951fa33cbec36ca158836073",
+  "command": "python scripts/run_phase21_research.py",
+  "data_root": "C:\\Vijay_GitHub\\medicine-research\\novartis-breastcancer",
+  "frozen_feature_json": "C:\\Vijay_GitHub\\medicine-research\\docs\\research\\diseases\\breast-cancer\\novartis-progression\\PHASE18_FROZEN_CANDIDATE_FEATURES.json",
+  "frozen_feature_json_sha256": "1120eb304f00c25560e30ef10687010e3553251324877356a37924573c74c44b",
+  "outputs": {
+    "results_json": "C:\\Vijay_GitHub\\medicine-research\\artifacts\\local\\phase21\\phase21_results.json",
+    "report_md": "C:\\Vijay_GitHub\\medicine-research\\docs\\research\\diseases\\breast-cancer\\novartis-progression\\phase21\\PHASE21_RESEARCH_REPORT.md"
+  },
+  "dependency_status": {
+    "python": "3.13.17",
+    "lifelines": true,
+    "sklearn": true,
+    "sksurv": false,
+    "xgboost": false,
+    "catboost": false,
+    "lightgbm": false
+  },
+  "submission_status_readonly": {
+    "competition": "novartis-breastcancer",
+    "submission_ref": "60213026",
+    "kernel": "indiancouple/novartis-bc-final",
+    "kernel_version": 6,
+    "file": "submission.csv",
+    "submitted_at_utc": "2026-12-21 09:55:00.343000",
+    "status": "SubmissionStatus.COMPLETE",
+    "public_score": 0.64,
+    "private_score": null,
+    "score_pending": false,
+    "notes": "Read-only check via Kaggle CLI `competitions submissions -c novartis-breastcancer` on 2026-12-21. No resubmission/upload performed."
+  }
+}
