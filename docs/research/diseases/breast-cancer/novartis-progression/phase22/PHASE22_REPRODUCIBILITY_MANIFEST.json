@@ -1,0 +1,15 @@
+{
+  "phase": "Phase 22",
+  "git_sha": "7492c1993d8b1fdbf4c72c2c29a1fbab45fe3004",
+  "command": "python scripts/run_phase22_feature_audit.py",
+  "data_root": "C:\\Vijay_GitHub\\medicine-research\\novartis-breastcancer",
+  "outputs": {
+    "results": "C:\\Vijay_GitHub\\medicine-research\\artifacts\\local\\phase22\\phase22_results.json",
+    "inventory_csv": "C:\\Vijay_GitHub\\medicine-research\\artifacts\\local\\phase22\\phase22_feature_inventory.csv"
+  },
+  "notes": [
+    "Phase 21 named 287/276 counts but actual current-build representations are 414/403; this audit uses actual built representations.",
+    "No Type 1 supervised validation possible (train STUDYTYPE=2 only).",
+    "Diagnostic models (I/J/K) are not promotable."
+  ]
+}
