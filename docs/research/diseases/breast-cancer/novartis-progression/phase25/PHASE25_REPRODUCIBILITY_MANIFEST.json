@@ -1,0 +1,10 @@
+{
+  "phase": "Phase 25",
+  "command": "python scripts/run_phase25_calibration_uncertainty.py",
+  "frozen_model": {"features": 140, "penalizer": 2.0, "l1_ratio": 0.0, "folds": 5, "seed": 42, "split": "GroupKFold by USUBJID"},
+  "baseline": "Training-fold Kaplan-Meier constant survival prediction",
+  "horizons_days": [365, 730],
+  "outputs": {"results_json": "artifacts/local/phase25/phase25_results.json"},
+  "environment": {"python": "3.14.3", "lifelines": "0.30.3", "scikit-learn": "1.10.0", "numpy": "2.5.5", "pandas": "2.3.3", "scipy": "1.18.1", "scikit-survival": "not installed"},
+  "notes": ["No model changes", "No Kaggle submission", "No package installs"]
+}
