@@ -1,0 +1,18 @@
+{
+  "phase": "Phase 23",
+  "command": "python scripts/run_phase23_endpoint_audit.py",
+  "data_root": "novartis-breastcancer",
+  "outputs": {
+    "endpoint_audit_json": "artifacts/local/phase23/phase23_endpoint_audit.json"
+  },
+  "code": [
+    "src/novartis_bc/validation/survival_metrics.py",
+    "scripts/run_phase23_endpoint_audit.py",
+    "tests/test_phase23_survival_metrics.py"
+  ],
+  "notes": [
+    "No Kaggle submission.",
+    "No patient-level data committed.",
+    "Phase 19.4 frozen baseline unchanged."
+  ]
+}
