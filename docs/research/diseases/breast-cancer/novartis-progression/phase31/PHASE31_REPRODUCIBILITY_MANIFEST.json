@@ -1,0 +1,66 @@
+{
+  "phase": "Phase 31",
+  "start_commit": "71b7851",
+  "date": "2026-12-22",
+  "sources": [
+    {
+      "id": "S1",
+      "url": "https://vivli.org/ourmember/novartis-pharma-ag",
+      "claim": "Novartis Vivli/CSDR sharing policy"
+    },
+    {
+      "id": "S2",
+      "url": "https://www.clinicalstudydatarequest.com/",
+      "claim": "CSDR portal"
+    },
+    {
+      "id": "S3",
+      "url": "https://www.novartis.com/clinicaltrials/transparency",
+      "claim": "Novartis transparency/data sharing"
+    },
+    {
+      "id": "S4",
+      "url": "https://medinfo.novartispharmaceuticals.com/s/contactus",
+      "claim": "US MedInfo contact route"
+    },
+    {
+      "id": "S5",
+      "url": "https://www.novartis.com/healthcare-professionals/novartis-medical-information",
+      "claim": "Global medical information routing"
+    },
+    {
+      "id": "S6",
+      "url": "https://search.vivli.org/doiLanding/studies/PR00012397/isLanding",
+      "claim": "MONALEESA-2 Vivli metadata"
+    },
+    {
+      "id": "S7",
+      "url": "https://search.vivli.org/doiLanding/studies/PR00012914/isLanding",
+      "claim": "MONALEESA-7 Vivli metadata"
+    },
+    {
+      "id": "S8",
+      "url": "https://search.vivli.org/doiLanding/studies/PR00012396/isLanding",
+      "claim": "MONALEESA-3 Vivli metadata"
+    },
+    {
+      "id": "S9",
+      "url": "https://clinicaltrials.gov/study/NCT06311383",
+      "claim": "RIBANNA registry record"
+    },
+    {
+      "id": "S10",
+      "url": "https://clinicaltrials.gov/study/NCT02278120",
+      "claim": "MONALEESA-7 record"
+    }
+  ],
+  "commands": [
+    "python -m pytest -q --disable-warnings"
+  ],
+  "notes": [
+    "No messages sent",
+    "No accounts/requests/DUAs",
+    "No model training",
+    "No package installs"
+  ]
+}
