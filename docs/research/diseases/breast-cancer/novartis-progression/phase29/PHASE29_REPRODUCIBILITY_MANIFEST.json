@@ -1,0 +1,115 @@
+{
+  "phase": "Phase 29",
+  "start_commit": "c1d1e7f",
+  "date": "2026-12-22",
+  "sources": [
+    {
+      "id": "S1",
+      "title": "Novartis - Breast Cancer Progression Prediction | Kaggle (Data)",
+      "org": "Kaggle/Novartis",
+      "url": "https://www.kaggle.com/competitions/novartis-breastcancer/data",
+      "date": "accessed",
+      "access": "2026-12-22",
+      "verified": "opened via web search snippet; dataset definitions inspected",
+      "supports": "PROGRESS/PROGRESSDAY definitions, Day-99 landmark, STUDYTYPE, train/test composition, feature cutoff",
+      "limits": "No original protocol; anonymized; no death/censoring reason detail"
+    },
+    {
+      "id": "S2",
+      "title": "Novartis - Breast Cancer Progression Prediction | Kaggle (Overview/Rules)",
+      "org": "Kaggle/Novartis",
+      "url": "https://www.kaggle.com/competitions/novartis-breastcancer",
+      "date": "accessed",
+      "access": "2026-12-22",
+      "verified": "opened via web search snippet",
+      "supports": "Task framing, ribociclib-based regimens, study shift, scoring",
+      "limits": "No clinical protocol"
+    },
+    {
+      "id": "S3",
+      "title": "An Integrated TCGA Pan-Cancer Clinical Data Resource (Liu et al., Cell 2018)",
+      "org": "Cell/TCGA Pan-Cancer Clinical Data Resource",
+      "url": "https://www.cell.com/cell/fulltext/S0092-8674(18)30229-0",
+      "date": "2018-04-05",
+      "access": "2026-12-22",
+      "verified": "snippet inspected",
+      "supports": "PFI definition (progression, locoregional recurrence, distant metastasis, new primary tumor, or death with tumor; censored alive without event or died without tumor)",
+      "limits": "TCGA-specific; not Novartis endpoint"
+    },
+    {
+      "id": "S4",
+      "title": "GDC Clinical Data Standardization / Data Dictionary",
+      "org": "NCI Genomic Data Commons",
+      "url": "https://gdc.cancer.gov/about-data/gdc-data-processing/clinical-data-standardization",
+      "date": "accessed",
+      "access": "2026-12-22",
+      "verified": "snippet inspected",
+      "supports": "GDC follow-up fields (days_to_progression, days_to_progression_free etc.), diagnosis index date conventions",
+      "limits": "Field availability varies by project"
+    },
+    {
+      "id": "S5",
+      "title": "TCGA-BRCA Project Summary (GDC Portal)",
+      "org": "NCI GDC",
+      "url": "https://portal.gdc.cancer.gov/projects/TCGA-BRCA",
+      "date": "accessed",
+      "access": "2026-12-22",
+      "verified": "snippet inspected",
+      "supports": "TCGA-BRCA exists (1098 cases); controlled-access via dbGaP",
+      "limits": "No endpoint detail on summary page"
+    },
+    {
+      "id": "S6",
+      "title": "cBioPortal METABRIC study page / data dictionary conventions",
+      "org": "cBioPortal/MSK",
+      "url": "https://www.cbioportal.org/study/clinicalData?id=brca_metabric",
+      "date": "accessed",
+      "access": "2026-12-22",
+      "verified": "snippet/docs inspected",
+      "supports": "METABRIC has OS_MONTHS/OS_STATUS; cBioPortal defines OS/PFS/DFS/RFS conventions vary by study",
+      "limits": "METABRIC public clinical file lacks explicit progression endpoint like Novartis PROGRESS"
+    },
+    {
+      "id": "S7",
+      "title": "METABRIC clinical patient file (public mirror)",
+      "org": "GitHub jmzeng1314/METABRIC mirror",
+      "url": "https://github.com/jmzeng1314/METABRIC/blob/master/brca_metabric/data_clinical_patient.txt",
+      "date": "accessed",
+      "access": "2026-12-22",
+      "verified": "snippet inspected",
+      "supports": "OS_MONTHS, OS_STATUS, VITAL_STATUS visible; no PROGRESS/PFS progression fields in this file",
+      "limits": "Mirror, not official archive; may be incomplete"
+    },
+    {
+      "id": "S8",
+      "title": "Novartis trial registry examples (NCT05697146 etc.)",
+      "org": "ClinicalTrials.gov/Novartis",
+      "url": "https://clinicaltrials.gov/study/NCT05697146",
+      "date": "accessed",
+      "access": "2026-12-22",
+      "verified": "snippet inspected",
+      "supports": "Shows Novartis ribociclib studies use PFS definitions (RECIST 1.1) in some trials; illustrates possible but not proven link",
+      "limits": "NOT verified as source of Kaggle dataset; different study IDs/context"
+    }
+  ],
+  "commands": [
+    "python -m pytest -q tests/test_phase28_audit.py tests/test_phase27_bootstrap.py tests/test_phase26_uncertainty.py tests/test_phase25_calibration_uncertainty.py tests/test_phase24_ipcw_validation.py tests/test_phase23_survival_metrics.py --disable-warnings",
+    "python -m pytest -q --disable-warnings"
+  ],
+  "environment": {
+    "python": "3.14.3",
+    "lifelines": "0.30.3",
+    "scikit-learn": "1.10.0",
+    "numpy": "2.5.5",
+    "pandas": "2.3.3",
+    "scipy": "1.18.1",
+    "scikit-survival": "not installed"
+  },
+  "notes": [
+    "No model training/tuning",
+    "No Kaggle submission",
+    "No package installs",
+    "No patient-level data committed",
+    "Web research limited to public metadata/docs"
+  ]
+}
