@@ -1,0 +1,11 @@
+{
+  "phase": "Phase 27",
+  "start_commit": "e723700",
+  "commands": [
+    "python scripts/run_phase27_full_pipeline_bootstrap.py"
+  ],
+  "outputs": ["artifacts/local/phase27/phase27_bootstrap.json"],
+  "bootstrap": {"type": "OOB patient bootstrap with refit/weights", "n_requested": 200, "n_success": 200, "seed": 42, "runtime_seconds": 179.54},
+  "environment": {"python": "3.14.3", "lifelines": "0.30.3", "scikit-learn": "1.10.0", "numpy": "2.5.5", "pandas": "2.3.3", "scipy": "1.18.1", "scikit-survival": "not installed"},
+  "notes": ["No model changes", "No Kaggle submission", "No package installs"]
+}
