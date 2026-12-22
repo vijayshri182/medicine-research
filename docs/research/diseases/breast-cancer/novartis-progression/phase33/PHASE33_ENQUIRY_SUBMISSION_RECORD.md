@@ -6,6 +6,11 @@
 
 ## Submission status: **NOT SUBMITTED (BLOCKED — login/user interaction required)**
 
+## Publish attempt (2026-12-22, user-approved text)
+- **NOT POSTED**
+- Blocker: Kaggle discussion page shows `Login / Sign Up` (no authenticated browser session visible). Per instructions, no login/account/credential changes or workarounds attempted.
+- Draft unchanged.
+
 ## Why not submitted
 - Vivli enquiry requires account login/sign-up. No account creation/login performed (no credentials; user-interaction required).
 - No DUA/DSA/legal agreement accepted. No controlled-data request made.
