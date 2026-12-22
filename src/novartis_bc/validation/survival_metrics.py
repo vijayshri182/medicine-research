@@ -25,28 +25,31 @@ class BrierResult:
     reason: str | None = None
 
 
-def _km_survival(times: np.ndarray, events: np.ndarray, eval_times: np.ndarray, *, left_limit: bool = False) -> np.ndarray:
+def _km_survival(times: np.ndarray, events: np.ndarray, eval_times: np.ndarray, *, left_limit: bool = False, weights: np.ndarray | None = None) -> np.ndarray:
     """KM survival estimate.
 
     left_limit=False: S(t)=P(T>t) (right-continuous, after mass at t).
     left_limit=True:  S(t-)=P(T>=t) just before t (uses previous step), i.e. G(t-) for IPCW event weights.
+    weights: optional non-negative sample weights (frequency/multiplicity). Defaults to 1.
     """
     order = np.argsort(times)
     t = times[order]
     e = events[order].astype(float)
+    w = np.ones(len(t), dtype=float) if weights is None else np.asarray(weights, dtype=float)[order]
     uniq = np.unique(t)
     surv = 1.0
-    n = len(t)
+    n = float(np.sum(w))
     surv_after = {}
     surv_before = {}
     for ut in uniq:
-        d = float(((t == ut) & (e == 1)).sum())
-        c = float(((t == ut) & (e == 0)).sum())
+        mask = t == ut
+        d = float(np.sum(w[mask] * (e[mask] == 1)))
+        c = float(np.sum(w[mask] * (e[mask] == 0)))
         n_at_risk = n
         surv_before[float(ut)] = surv
         if n_at_risk > 0:
             surv = surv * (1.0 - d / n_at_risk)
-        n -= int(d + c)
+        n -= float(d + c)
         surv_after[float(ut)] = surv
     res = np.ones(len(eval_times), dtype=float)
     keys = np.array(sorted(surv_after.keys()), dtype=float)
@@ -76,17 +79,22 @@ def ipcw_brier_score(
     eval_event: Sequence[int],
     pred_surv_at_horizon: Sequence[float],
     horizon: float,
+    train_weights: Sequence[float] | None = None,
 ) -> BrierResult:
     """IPCW Brier score at a fixed horizon.
 
     pred_surv_at_horizon is predicted S(horizon|x) in [0,1] (higher = lower risk / survives longer).
     Censoring model G(t)=P(C>t) is fit on training fold only.
+    train_weights: optional non-negative weights for training-fold censoring KM (e.g. bootstrap multiplicities).
     """
     tt = np.asarray(train_time, dtype=float)
     te = np.asarray(train_event, dtype=int)
     et = np.asarray(eval_time, dtype=float)
     ee = np.asarray(eval_event, dtype=int)
     ps = np.clip(np.asarray(pred_surv_at_horizon, dtype=float), 0.0, 1.0)
+    tw = None if train_weights is None else np.asarray(train_weights, dtype=float)
+    if tw is not None and len(tw) != len(tt):
+        raise ValueError("train_weights must match train arrays")
     if not (len(et) == len(ee) == len(ps)):
         raise ValueError("eval arrays must have same length")
 
@@ -101,8 +109,8 @@ def ipcw_brier_score(
     cens_event = 1 - te
     # Graf/Gerds IPCW Brier: event weight uses G(T_i-) (censoring survival just before event time),
     # at-risk-beyond-horizon weight uses G(horizon)=P(C>horizon).
-    g_at_times_left = np.clip(_km_survival(tt, cens_event, et, left_limit=True), 1e-6, 1.0)
-    g_at_h = float(np.clip(_km_survival(tt, cens_event, np.array([horizon]), left_limit=False)[0], 1e-6, 1.0))
+    g_at_times_left = np.clip(_km_survival(tt, cens_event, et, left_limit=True, weights=tw), 1e-6, 1.0)
+    g_at_h = float(np.clip(_km_survival(tt, cens_event, np.array([horizon]), left_limit=False, weights=tw)[0], 1e-6, 1.0))
 
     # IPCW weights
     weights = np.zeros(n, dtype=float)
