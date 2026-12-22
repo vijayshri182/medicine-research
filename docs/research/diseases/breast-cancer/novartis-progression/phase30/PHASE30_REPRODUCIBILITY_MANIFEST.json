@@ -1,0 +1,45 @@
+{
+  "phase": "Phase 30",
+  "start_commit": "e0a48dd",
+  "date": "2026-12-22",
+  "sources": [
+    {
+      "id": "S1",
+      "url": "https://www.kaggle.com/competitions/novartis-breastcancer/data",
+      "claim": "dataset definitions/provenance fingerprint"
+    },
+    {
+      "id": "S2",
+      "url": "https://www.kaggle.com/competitions/novartis-breastcancer/rules",
+      "claim": "anonymized data; no de-anonymization"
+    },
+    {
+      "id": "S3",
+      "url": "https://clinicaltrials.gov/study/NCT06311383",
+      "claim": "RIBANNA registry record"
+    },
+    {
+      "id": "S4",
+      "url": "https://clinicaltrials.gov/study/NCT01958021",
+      "claim": "MONALEESA-2 record + Novartis data sharing statement"
+    },
+    {
+      "id": "S5",
+      "url": "https://search.vivli.org/doiLanding/studies/PR00012397/isLanding",
+      "claim": "MONALEESA-2 Vivli metadata"
+    },
+    {
+      "id": "S6",
+      "url": "https://onlinelibrary.wiley.com/doi/full/10.1002/ijc.70397",
+      "claim": "RIBANNA publication context"
+    }
+  ],
+  "commands": [
+    "python -m pytest -q --disable-warnings"
+  ],
+  "notes": [
+    "No model training",
+    "No requests sent",
+    "No package installs"
+  ]
+}
